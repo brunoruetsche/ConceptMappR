@@ -1,0 +1,13 @@
+services:
+  shiny:
+    container_name: conceptmappr
+    image: rocker/shiny:latest
+    platform: "linux/amd64" # Platform specification for Apple silicon
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - '3838:3838'
+    volumes:
+      - './logs:/var/log/shiny-server'
