@@ -1,10 +1,12 @@
-# Builds the app and publishes it on GitHub Pages on every push to main.
-# One-time setup on github.com: Settings → Pages → Source: "GitHub Actions".
+# Builds the app and publishes it on GitHub Pages on every push to v2.
+# One-time setup on github.com: Settings → Pages → Source: "GitHub Actions",
+# and while v2 is not the default branch: Settings → Environments →
+# github-pages → Deployment branches: allow v2.
 name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [v2]
   workflow_dispatch:
 
 permissions:

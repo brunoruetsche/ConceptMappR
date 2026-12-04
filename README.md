@@ -18,7 +18,7 @@ On the first start you create a profile. Each new profile starts with one empty 
 
 ### Deploy (GitHub Pages)
 
-Every push to `main` runs the tests, builds the app and publishes it on GitHub Pages (`.github/workflows/pages.yml`). One-time setup on github.com: **Settings → Pages → Source: GitHub Actions**. The app is then at `https://<user>.github.io/<repo>/`.
+Every push to `v2` runs the tests, builds the app and publishes it on GitHub Pages (`.github/workflows/pages.yml`). One-time setup on github.com: **Settings → Pages → Source: GitHub Actions**; while `v2` is not the default branch, also allow it under **Settings → Environments → github-pages → Deployment branches**. The app is then at `https://<user>.github.io/<repo>/`.
 
 On GitHub Pages only the app's files are hosted: maps stay in each visitor's browser. The assistant and LLM matching need a model server the browser can reach (the `/llm` forwarding exists only in the dev server); everything else works.
 
