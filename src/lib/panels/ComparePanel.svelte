@@ -39,17 +39,48 @@
           .filter(([a, b]) => a && b)
       : [],
   );
-  const scores = $derived(
-    r
-      ? ([
-          [t('Reference concepts covered'), r.nodeRecall],
-          [t('Reference propositions covered'), r.edgeRecall],
-          [t('Own concepts in reference'), r.nodePrecision],
-          [t('Own propositions in reference'), r.edgePrecision],
-        ] as [string, number][])
-      : [],
-  );
+  /**
+   * The four scores, split like the colors on the map: exactly the same (green),
+   * similar via typos or the LLM (blue), and the rest: missing from my map
+   * (reference scores) or only in my map (own scores).
+   */
+  type Score = { label: string; exact: number; similar: number; rest: number; total: number; rest_kind: 'missing' | 'extra' };
+  const scores = $derived.by((): Score[] => {
+    if (!r || !ref) return [];
+    const exactNode = (id: string) => r.matchKind[id] === 'exact';
+    const exactEdge = (e: { id: string; source: string; target: string }) =>
+      r.edgeStatus[e.id] === 'shared' && r.edgeKind[e.id] === 'concepts' && exactNode(e.source) && exactNode(e.target);
+    // How each reference element is present: exactly if any own element matches it exactly.
+    const refNodes = new Map<string, boolean>();
+    for (const [own, rid] of Object.entries(r.matchedTo)) refNodes.set(rid, refNodes.get(rid) || exactNode(own));
+    const refEdges = new Map<string, boolean>();
+    for (const e of app.links) {
+      const rid = r.edgeMatchedTo[e.id];
+      if (rid) refEdges.set(rid, refEdges.get(rid) || exactEdge(e));
+    }
+    const count = (m: Map<string, boolean>) => [...m.values()].filter(Boolean).length;
+    const ownShared = app.concepts.filter((n) => r.nodeStatus[n.id] === 'shared');
+    const ownSharedE = app.links.filter((e) => r.edgeStatus[e.id] === 'shared');
+    const part = (label: string, exact: number, shared: number, total: number, rest_kind: Score['rest_kind']): Score => ({
+      label, exact, similar: shared - exact, rest: total - shared, total, rest_kind,
+    });
+    return [
+      part(t('Reference concepts covered'), count(refNodes), refNodes.size, ref.nodes.length, 'missing'),
+      part(t('Reference propositions covered'), count(refEdges), refEdges.size, ref.edges.length, 'missing'),
+      part(t('Own concepts in reference'), ownShared.filter((n) => exactNode(n.id)).length, ownShared.length, app.concepts.length, 'extra'),
+      part(t('Own propositions in reference'), ownSharedE.filter(exactEdge).length, ownSharedE.length, app.links.length, 'extra'),
+    ];
+  });
+  const share = (n: number, total: number) => (total ? (n / total) * 100 : 0);
 </script>
+
+{#snippet adoptButton(id: string, label: string)}
+  {#if app.twinOf(id, label)}
+    <button class="btn small" title={t('Your map already has “{label}”: merge this concept into it', { label })} onclick={() => app.adoptReference([id])}>{t('Merge')}</button>
+  {:else}
+    <button class="btn small" title={t('Rename to “{label}”', { label })} onclick={() => app.adoptReference([id])}>{t('Adopt')}</button>
+  {/if}
+{/snippet}
 
 <div class="panel-body">
   <Section title={t('Reference map')}>
@@ -132,12 +163,22 @@
       {#snippet info()}
         <p>{@html t('<b>Reference … covered</b>: how much of the reference your map contains.')}</p>
         <p>{@html t('<b>Own … in reference</b>: how much of your map also appears in the reference. A low value is not necessarily wrong: your map may contain valid ideas the reference lacks.')}</p>
+        <p>{t('The bars use the colors of the map: green = the same, blue = similar (typos or LLM), orange = only in my map, dashed = missing. Hover over a bar for the numbers.')}</p>
       {/snippet}
       <div class="scores">
-        {#each scores as [label, v] (label)}
-          <div class="score">
-            <div class="score-head"><span>{label}</span><b>{Math.round(v * 100)}%</b></div>
-            <div class="bar"><span style:width="{v * 100}%"></span></div>
+        {#each scores as sc (sc.label)}
+          <div
+            class="score"
+            title={sc.rest_kind === 'missing'
+              ? t('{a} shared · {b} similar · {c} missing', { a: sc.exact, b: sc.similar, c: sc.rest })
+              : t('{a} shared · {b} similar · {c} only in my map', { a: sc.exact, b: sc.similar, c: sc.rest })}
+          >
+            <div class="score-head"><span>{sc.label}</span><b>{Math.round(share(sc.exact + sc.similar, sc.total))}%</b></div>
+            <div class="bar stacked" class:missing={sc.rest_kind === 'missing'}>
+              <span class="seg exact" style:width="{share(sc.exact, sc.total)}%"></span>
+              <span class="seg similar" style:width="{share(sc.similar, sc.total)}%"></span>
+              {#if sc.rest_kind === 'extra'}<span class="seg extra" style:width="{share(sc.rest, sc.total)}%"></span>{/if}
+            </div>
           </div>
         {/each}
       </div>
@@ -153,10 +194,10 @@
       <Section title={t('Similar')} count={fuzzy.length}>
         {#snippet info()}
           <p>{t('Concepts that match a reference concept despite small differences in spelling.')}</p>
-          <p>{@html t('<b>Adopt</b> renames your concept to the reference wording (undo with ⌘/Ctrl Z).')}</p>
+          <p>{@html t('<b>Adopt</b> renames your concept to the reference wording. <b>Merge</b> appears instead when your map already has a concept with that wording: the two become one. Both can be undone with ⌘/Ctrl Z.')}</p>
         {/snippet}
         {#snippet aside()}
-          <button class="btn small" title={t('Rename all to the reference wording')} onclick={() => app.adoptReference(fuzzy.map((n) => n.id))}>{t('Adopt all')}</button>
+          <button class="btn small" title={t('Rename all to the reference wording; merge where your map already has it')} onclick={() => app.adoptReference(fuzzy.map((n) => n.id))}>{t('Adopt all')}</button>
         {/snippet}
         <ul class="cmp-list">
           {#each fuzzy as n (n.id)}
@@ -164,7 +205,7 @@
               <button class="cmp-item" title={t('Show on map')} onclick={() => app.focusElement(n.id)}>
                 <i class="dot"></i><span>{nodeText(n.data)} <span class="approx">≈</span> <span class="muted">{refLabel(r.matchedTo[n.id])}</span></span>
               </button>
-              <button class="btn small" title={t('Rename to “{label}”', { label: refLabel(r.matchedTo[n.id]) })} onclick={() => app.adoptReference([n.id])}>{t('Adopt')}</button>
+              {@render adoptButton(n.id, refLabel(r.matchedTo[n.id]))}
             </li>
           {/each}
         </ul>
@@ -175,10 +216,10 @@
       <Section title={t('Matched by the LLM')} count={llmConcepts.length + llmProps.length}>
         {#snippet info()}
           <p>{t('Pairs the language model found to mean the same. Remove a pair with ✕ if it is wrong.')}</p>
-          <p>{@html t('<b>Adopt</b> uses the reference wording in your map (undo with ⌘/Ctrl Z).')}</p>
+          <p>{@html t('<b>Adopt</b> uses the reference wording in your map; <b>Merge</b> joins your concept with one that already has that wording (undo with ⌘/Ctrl Z).')}</p>
         {/snippet}
         {#snippet aside()}
-          <button class="btn small" title={t('Rename all to the reference wording')} onclick={() => app.adoptReference([...llmConcepts.map(([o]) => o), ...llmProps.filter(([a, b]) => a!.data!.label !== b!.data.label).map(([a]) => a!.id)])}>{t('Adopt all')}</button>
+          <button class="btn small" title={t('Rename all to the reference wording; merge where your map already has it')} onclick={() => app.adoptReference([...llmConcepts.map(([o]) => o), ...llmProps.filter(([a, b]) => a!.data!.label !== b!.data.label).map(([a]) => a!.id)])}>{t('Adopt all')}</button>
         {/snippet}
         <ul class="cmp-list">
           {#each llmConcepts as [own, rid] (own)}
@@ -186,7 +227,7 @@
               <button class="cmp-item" title={app.llmMatches?.notes[own] || t('Show on map')} onclick={() => app.focusElement(own)}>
                 <i class="dot"></i><span>{ownLabel(own)} <span class="approx">≈</span> <span class="muted">{refLabel(rid)}</span></span>
               </button>
-              <button class="btn small" title={t('Rename to “{label}”', { label: refLabel(rid) })} onclick={() => app.adoptReference([own])}>{t('Adopt')}</button>
+              {@render adoptButton(own, refLabel(rid))}
               <button class="icon-x" title={t('Not a match')} onclick={() => app.rejectLlmMatch(own)}>✕</button>
             </li>
           {/each}

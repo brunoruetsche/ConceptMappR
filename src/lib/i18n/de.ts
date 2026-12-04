@@ -6,10 +6,6 @@
  */
 export const de: Record<string, string> = {
   // --- Markup texts ---------------------------------------------------------------
-  '<b>Adopt</b> renames your concept to the reference wording (undo with ⌘/Ctrl Z).':
-    '<b>Übernehmen</b> benennt deinen Begriff wie in der Referenz um (rückgängig mit ⌘/Ctrl Z).',
-  '<b>Adopt</b> uses the reference wording in your map (undo with ⌘/Ctrl Z).':
-    '<b>Übernehmen</b> verwendet die Formulierung der Referenz in deiner Map (rückgängig mit ⌘/Ctrl Z).',
   '<b>Coach me</b>: the assistant points you to what to look at and asks guiding questions, without giving away the answer. Best while learning.':
     '<b>Coache mich</b>: Der Assistent zeigt dir, worauf du achten kannst, und stellt Leitfragen, ohne die Lösung zu verraten. Ideal beim Lernen.',
   '<b>Degree</b>: number of links.<br /><b>Betweenness</b>: how often it lies on the shortest path between two other concepts; high values mark bridges.<br /><b>Closeness</b>: how near it is to all other reachable concepts.':
@@ -291,7 +287,6 @@ export const de: Record<string, string> = {
   'Reference propositions covered': 'Abgedeckte Aussagen der Referenz',
   'Reload model list': 'Modellliste neu laden',
   Remove: 'Entfernen',
-  'Rename all to the reference wording': 'Alle wie in der Referenz umbenennen',
   'Rename to “{label}”': 'In «{label}» umbenennen',
   'Replace image…': 'Bild ersetzen…',
   'Replace the current map with this version (undo with ⌘/Ctrl Z)': 'Die aktuelle Map durch diese Version ersetzen (rückgängig mit ⌘/Ctrl Z)',
@@ -636,4 +631,27 @@ export const de: Record<string, string> = {
   '(no longer in the library)': '(nicht mehr in der Bibliothek)',
   'Edge list': 'Kantenliste',
   'Open again with + New map → From files or links…': 'Wieder öffnen mit + Neue Map → Aus Dateien oder Links…',
+  '{a} shared · {b} similar · {c} missing': '{a} gemeinsam · {b} ähnlich · {c} fehlen',
+  '{a} shared · {b} similar · {c} only in my map': '{a} gemeinsam · {b} ähnlich · {c} nur in meiner Map',
+  'The bars use the colors of the map: green = the same, blue = similar (typos or LLM), orange = only in my map, dashed = missing. Hover over a bar for the numbers.':
+    'Die Balken verwenden die Farben der Map: grün = gleich, blau = ähnlich (Tippfehler oder LLM), orange = nur in meiner Map, gestrichelt = fehlt. Fahre über einen Balken für die Zahlen.',
+  Merge: 'Zusammenführen',
+  // --- Duplicates ---------------------------------------------------------------------
+  'Your map already has “{label}”: merge this concept into it': 'Deine Map hat «{label}» schon: diesen Begriff damit zusammenführen',
+  '<b>Adopt</b> renames your concept to the reference wording. <b>Merge</b> appears instead when your map already has a concept with that wording: the two become one. Both can be undone with ⌘/Ctrl Z.':
+    '<b>Übernehmen</b> benennt deinen Begriff wie in der Referenz um. Stattdessen erscheint <b>Zusammenführen</b>, wenn deine Map schon einen Begriff mit dieser Bezeichnung hat: Die beiden werden zu einem. Beides lässt sich mit ⌘/Ctrl Z rückgängig machen.',
+  'Rename all to the reference wording; merge where your map already has it': 'Alle wie in der Referenz umbenennen; zusammenführen, wo deine Map die Bezeichnung schon hat',
+  '<b>Adopt</b> uses the reference wording in your map; <b>Merge</b> joins your concept with one that already has that wording (undo with ⌘/Ctrl Z).':
+    '<b>Übernehmen</b> verwendet die Formulierung der Referenz in deiner Map; <b>Zusammenführen</b> vereint deinen Begriff mit einem, der diese Bezeichnung schon hat (rückgängig mit ⌘/Ctrl Z).',
+  'Another concept has the same label.': 'Ein anderer Begriff hat dieselbe Bezeichnung.',
+  'Join the two concepts: links move over, the duplicate is removed (undo with ⌘/Ctrl Z)':
+    'Die beiden Begriffe vereinen: Verbindungen werden übernommen, das Duplikat wird entfernt (rückgängig mit ⌘/Ctrl Z)',
+  'Appears more than once:': 'Kommt mehrfach vor:',
+  'Join concepts with the same label: links move over, duplicates are removed (undo with ⌘/Ctrl Z)':
+    'Begriffe mit gleicher Bezeichnung vereinen: Verbindungen werden übernommen, Duplikate entfernt (rückgängig mit ⌘/Ctrl Z)',
+  'Merge all': 'Alle zusammenführen',
+  'Merged into “{label}” — undo with ⌘/Ctrl Z': 'Mit «{label}» zusammengeführt – rückgängig mit ⌘/Ctrl Z',
+  '{a} renamed, {m} merged — undo with ⌘/Ctrl Z': '{a} umbenannt, {m} zusammengeführt – rückgängig mit ⌘/Ctrl Z',
+  'Duplicate merged — undo with ⌘/Ctrl Z': 'Duplikat zusammengeführt – rückgängig mit ⌘/Ctrl Z',
+  '{n} duplicates merged — undo with ⌘/Ctrl Z': '{n} Duplikate zusammengeführt – rückgängig mit ⌘/Ctrl Z',
 };

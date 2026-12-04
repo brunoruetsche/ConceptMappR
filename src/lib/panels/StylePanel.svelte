@@ -55,6 +55,13 @@
     <Section title={tn(nd.length, 'Concept', '{n} concepts')}>
       {#if nd.length === 1}
         <textarea class="field" rows="2" placeholder={t('Label')} value={nd[0].label} oninput={(e) => setNode({ label: e.currentTarget.value })}></textarea>
+        {@const twin = app.twinOf(nodeIds[0], nd[0].label)}
+        {#if twin}
+          <div class="dup-note">
+            <span>{t('Another concept has the same label.')}</span>
+            <button class="btn small" title={t('Join the two concepts: links move over, the duplicate is removed (undo with ⌘/Ctrl Z)')} onclick={() => app.mergeDuplicates([{ label: nd[0].label, ids: [twin.id, nodeIds[0]] }])}>{t('Merge')}</button>
+          </div>
+        {/if}
         {#if typeof nd[0].count === 'number'}
           {@render sources(nd[0])}
           {#if Array.isArray(nd[0].variants)}<p class="hint">{t('Also written as: {labels}', { labels: (nd[0].variants as string[]).join(', ') })}</p>{/if}
@@ -129,6 +136,15 @@
       <input type="range" min="10" max="32" value={common(ed, 'fontSize') ?? 12} oninput={(e) => setEdge({ fontSize: +e.currentTarget.value })} />
     </Section>
   {:else if app.meta}
+    {#if app.duplicates.length}
+      <div class="dup-note">
+        <span>
+          {t('Appears more than once:')}
+          {#each app.duplicates as d, i (d.ids[0])}{i ? ', ' : ' '}<button class="link-btn" title={t('Show on map')} onclick={() => app.focusElement(d.ids[0])}>{d.label}</button> ({d.ids.length}){/each}
+        </span>
+        <button class="btn small" title={t('Join concepts with the same label: links move over, duplicates are removed (undo with ⌘/Ctrl Z)')} onclick={() => app.mergeDuplicates()}>{t('Merge all')}</button>
+      </div>
+    {/if}
     {#if agg}
       {@const total = agg.maps.length}
       <Section title={t('Aggregated map')}>

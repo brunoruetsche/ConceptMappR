@@ -142,6 +142,7 @@ export type ComparisonResult = {
   matchedTo: Record<string, string>; // own node id -> reference node id
   matchKind: Record<string, 'exact' | 'typo' | 'llm'>; // how each own node was matched
   edgeKind: Record<string, 'concepts' | 'llm'>; // how each shared own edge was matched
+  edgeMatchedTo: Record<string, string>; // own edge id -> reference edge id
   missingNodes: string[]; // reference node ids
   missingEdges: string[]; // reference edge ids
   nodeRecall: number; // share of reference concepts present
@@ -206,13 +207,14 @@ export function compareMaps(own: Mini, ref: Mini, opt: CompareOptions, llm?: Llm
     if (hit) assign(n.id, hit, 'exact');
     else unmatched.push({ id: n.id, key });
   }
-  // 2. nearest label within the allowed typos (reference concepts not yet taken)
+  // 2. nearest label within the allowed typos. As in the original app, a
+  //    reference concept may be matched more than once: "Allpha" still matches
+  //    "Alpha" when the map also contains "Alpha" itself.
   if (typos > 0) {
     for (const { id, key } of unmatched) {
       let best: string | undefined;
       let bestD = Infinity;
       for (const [k, r] of refByKey) {
-        if (usedRef.has(r)) continue;
         const d = typoDistance(key, k);
         if (d <= typos && d < bestD) { bestD = d; best = r; }
       }
@@ -237,6 +239,7 @@ export function compareMaps(own: Mini, ref: Mini, opt: CompareOptions, llm?: Llm
   const refEdgeIds = new Set(ref.edges.map((e) => e.id));
   const edgeStatus: ComparisonResult['edgeStatus'] = {};
   const edgeKind: ComparisonResult['edgeKind'] = {};
+  const edgeMatchedTo: ComparisonResult['edgeMatchedTo'] = {};
   const found = new Set<string>();
   for (const e of own.edges) {
     const s = matchedTo[e.source];
@@ -246,7 +249,7 @@ export function compareMaps(own: Mini, ref: Mini, opt: CompareOptions, llm?: Llm
       : [];
     const hit = candidates.find((r) => !found.has(r.id)) ?? candidates[0]; // prefer one not yet matched
     edgeStatus[e.id] = hit ? 'shared' : 'extra';
-    if (hit) { found.add(hit.id); edgeKind[e.id] = 'concepts'; }
+    if (hit) { found.add(hit.id); edgeKind[e.id] = 'concepts'; edgeMatchedTo[e.id] = hit.id; }
   }
   if (opt.matching === 'llm' && llm) {
     for (const e of own.edges) {
@@ -254,6 +257,7 @@ export function compareMaps(own: Mini, ref: Mini, opt: CompareOptions, llm?: Llm
       if (edgeStatus[e.id] === 'extra' && r && refEdgeIds.has(r) && !found.has(r)) {
         edgeStatus[e.id] = 'shared';
         edgeKind[e.id] = 'llm';
+        edgeMatchedTo[e.id] = r;
         found.add(r);
       }
     }
@@ -274,6 +278,7 @@ export function compareMaps(own: Mini, ref: Mini, opt: CompareOptions, llm?: Llm
     matchedTo,
     matchKind,
     edgeKind,
+    edgeMatchedTo,
     missingNodes,
     missingEdges,
     nodeRecall: pct(presentRef.size, ref.nodes.length),

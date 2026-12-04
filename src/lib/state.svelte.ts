@@ -80,7 +80,8 @@ function diffCounts(from: Frame, to: Frame): ReplayCounts {
 export type AnyEdge = LinkEdge | GhostEdge;
 
 export type Panel = 'style' | 'analyze' | 'compare' | 'assistant';
-export type NodeOverlay = { ring?: string; badge?: string; title?: string };
+/** How analysis or comparison marks a concept: a colored outline, and/or a badge (optionally colored). */
+export type NodeOverlay = { ring?: string; badge?: string; badgeColor?: string; badgeText?: string; title?: string };
 export type EdgeOverlay = { color?: string };
 /** An assistant suggestion plus the map elements it refers to or created. */
 export type ResolvedSuggestion = Suggestion & {
@@ -248,10 +249,17 @@ class Workspace {
       const vals = m[this.measure];
       const max = Math.max(...Object.values(vals), 1e-9);
       for (const [id, v] of Object.entries(vals)) {
+        // The value is shown as a colored number; the concept itself keeps its look.
         const f = v / max;
+        const light = 82 - f * 42;
         no[id] = m.degree[id] === 0
-          ? { ring: '#adb5bd', badge: '0', title: t('Isolated concept') }
-          : { ring: `hsl(${28 - f * 18} ${70 + f * 25}% ${82 - f * 42}%)`, badge: Number.isInteger(v) ? String(v) : v.toFixed(2), title: `${t(MEASURE_NAMES[this.measure])}: ${v.toFixed(3)}` };
+          ? { badge: '0', badgeColor: '#cbd5e1', badgeText: '#334155', title: t('Isolated concept') }
+          : {
+              badge: Number.isInteger(v) ? String(v) : v.toFixed(2),
+              badgeColor: `hsl(${28 - f * 18} ${70 + f * 25}% ${light}%)`,
+              badgeText: light > 62 ? '#7c2d12' : '#fff',
+              title: `${t(MEASURE_NAMES[this.measure])}: ${v.toFixed(3)}`,
+            };
       }
     }
     if (this.comparison) {
@@ -1383,20 +1391,91 @@ class Workspace {
    * Renames own concepts (and LLM-matched linking phrases) to the wording of
    * the reference map they were matched to. One undo step for all.
    */
+  /**
+   * Uses the reference wording for own concepts (and, from the LLM, linking
+   * phrases). A concept whose new label already exists in the map is merged
+   * into that concept instead of being renamed, so no duplicate arises.
+   */
   adoptReference(ids: string[]) {
     const cmp = this.comparison;
     const ref = this.refMap;
     if (!cmp || !ref) return;
     const wasCurrent = !!this.llmMatch && !this.llmStale;
+    let renamed = 0;
+    let merged = 0;
+    let mergedInto = '';
     for (const id of ids) {
       const node = ref.nodes.find((n) => n.id === cmp.matchedTo[id]);
-      if (node) { this.updateNodes([id], { label: node.data.label }); continue; }
+      if (node) {
+        const twin = this.twinOf(id, node.data.label);
+        if (twin) {
+          this.mergeConcepts([[twin.id, id]]);
+          merged++;
+          mergedInto = nodeText(twin.data);
+        } else {
+          this.updateNodes([id], { label: node.data.label });
+          renamed++;
+        }
+        continue;
+      }
       const edgeRef = this.llmMatches?.propositions[id];
       const edge = edgeRef && ref.edges.find((e) => e.id === edgeRef);
-      if (edge) this.updateEdges([id], { label: edge.data.label });
+      if (edge) {
+        this.updateEdges([id], { label: edge.data.label });
+        renamed++;
+      }
     }
     // Renaming to the matched wording does not invalidate the LLM result.
     if (wasCurrent && this.llmMatch) this.llmMatch = { ...this.llmMatch, key: this.semanticKey };
+    if (merged && ids.length === 1) this.notify(t('Merged into “{label}” — undo with ⌘/Ctrl Z', { label: mergedInto }));
+    else if (merged) this.notify(t('{a} renamed, {m} merged — undo with ⌘/Ctrl Z', { a: renamed, m: merged }));
+  }
+
+  // --- Duplicate concepts ---------------------------------------------------------
+  /** How labels are compared for duplicates: spaces tidied, case ignored. */
+  private labelKey = (label: string) => label.replace(/\s+/g, ' ').trim().toLowerCase();
+
+  /** Another concept that already has this label (or null). */
+  twinOf(id: string, label: string) {
+    const k = this.labelKey(label);
+    return k ? (this.concepts.find((c) => c.id !== id && this.labelKey(c.data.label) === k) ?? null) : null;
+  }
+
+  /** Concepts whose label occurs more than once: label and ids, the oldest first. */
+  duplicates = $derived.by(() => {
+    const groups = new Map<string, string[]>();
+    for (const c of this.concepts) {
+      const k = this.labelKey(c.data.label);
+      if (k) groups.set(k, [...(groups.get(k) ?? []), c.id]);
+    }
+    return [...groups.values()]
+      .filter((ids) => ids.length > 1)
+      .map((ids) => ({ label: nodeText(this.concepts.find((c) => c.id === ids[0])!.data), ids }));
+  });
+
+  /** Merges each group of duplicates into its first concept. */
+  mergeDuplicates(groups = this.duplicates) {
+    const pairs = groups.flatMap((g) => g.ids.slice(1).map((d): [string, string] => [g.ids[0], d]));
+    if (!pairs.length) return;
+    this.mergeConcepts(pairs);
+    this.notify(tn(pairs.length, 'Duplicate merged — undo with ⌘/Ctrl Z', '{n} duplicates merged — undo with ⌘/Ctrl Z'));
+  }
+
+  /** Merges each dropped concept into the kept one: its links move over, duplicates and self-links go. */
+  mergeConcepts(pairs: [keep: string, drop: string][]) {
+    const into = new Map(pairs.map(([k, d]) => [d, k]));
+    const seen = new Set<string>();
+    this.edges = this.edges
+      .map((e) => ({ ...e, source: into.get(e.source) ?? e.source, target: into.get(e.target) ?? e.target }))
+      .filter((e) => {
+        if (e.source === e.target) return false;
+        if (e.type !== 'link') return true;
+        const k = `${e.source}|${e.target}|${e.data!.label.trim().toLowerCase()}|${e.data!.direction}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    this.nodes = this.nodes.filter((n) => !into.has(n.id));
   }
 
   acceptGhost(id: string) {

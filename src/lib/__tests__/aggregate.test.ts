@@ -145,3 +145,20 @@ describe('removeOverlaps', () => {
       }
   });
 });
+
+describe('typo matching in comparisons', () => {
+  it('matches a misspelt concept even when the map also has the correct spelling', async () => {
+    const { compareMaps, DEFAULT_COMPARE } = await import('../analysis');
+    const { parseTable } = await import('../io');
+    const own = parseTable('Allpha\tcases\tBeta\t1\nAlpha\texplains\tGamma\t0\nBeta\tneeds\tGamma\t1\n', 'own');
+    const ref = parseTable('Alpha\tcauses\tBeta\t1\nAlpha\texplains\tGamma\t0\nBeta\tneeds\tGamma\t1\n', 'ref');
+    const id = (m: typeof own, l: string) => m.nodes.find((n) => n.data.label === l)!.id;
+    const exact = compareMaps(own, ref, DEFAULT_COMPARE);
+    expect(exact.nodeStatus[id(own, 'Allpha')]).toBe('extra');
+    const typos = compareMaps(own, ref, { ...DEFAULT_COMPARE, matching: 'typos', distance: 1 });
+    expect(typos.matchedTo[id(own, 'Allpha')]).toBe(id(ref, 'Alpha'));
+    expect(typos.matchKind[id(own, 'Allpha')]).toBe('typo');
+    expect(typos.edgeRecall).toBe(1); // "Allpha cases Beta" now counts as "Alpha causes Beta"
+    expect(typos.nodePrecision).toBe(1);
+  });
+});
