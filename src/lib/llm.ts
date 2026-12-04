@@ -1,6 +1,7 @@
 import type { ConceptMap } from './model';
 import { nodeText } from './model';
 import { t } from './i18n.svelte';
+import { compareMaps, type CompareOptions } from './analysis';
 
 // ---------------------------------------------------------------------------
 // LLM client for any OpenAI-compatible endpoint (Ollama, vLLM, llama.cpp,
@@ -93,6 +94,14 @@ function headers(s: LlmSettings) {
 }
 
 /** Models offered by the endpoint (OpenAI-compatible GET /models; Ollama, vLLM, …). */
+/** What to tell people when the model list could not be loaded: the server's message, or how to start Ollama. */
+export function modelErrorMessage(msg: string, s: LlmSettings): string {
+  if (!/fetch|network|timeout|load failed|404|502|503|504|500/i.test(msg)) return msg;
+  return HAS_PROXY || !s.baseUrl.startsWith(LOCAL_OLLAMA.slice(0, 22))
+    ? t('No language model reachable at {url}. Is Ollama running?', { url: s.baseUrl })
+    : t('No language model found on this computer. The assistant needs Ollama, started so that this site may use it: {cmd}', { cmd: `OLLAMA_ORIGINS=${location.origin} ollama serve` });
+}
+
 export async function listModels(s: LlmSettings): Promise<string[]> {
   const res = await fetch(`${s.baseUrl.replace(/\/$/, '')}/models`, { headers: headers(s), signal: AbortSignal.timeout(5000) });
   if (!res.ok) throw new Error(t('The server answered {status}.', { status: res.status }));
@@ -385,3 +394,25 @@ export type Reconciliation = {
   propositions: Record<string, string>; // own edge id -> reference edge id
   notes: Record<string, string>; // own id -> short reason
 };
+
+/**
+ * Asks the model only about what exact matching could not resolve: first the
+ * concepts, then the propositions still unmatched once those concepts count
+ * as the same.
+ */
+export async function matchWithLlm(s: LlmSettings, own: MapLike, ref: MapLike, options: CompareOptions): Promise<Reconciliation> {
+  const exact = { ...options, matching: 'exact' as const };
+  const extra = (st: Record<string, string>) => new Set(Object.keys(st).filter((id) => st[id] === 'extra'));
+  const result: Reconciliation = { concepts: {}, propositions: {}, notes: {} };
+  const base = compareMaps(own, ref, exact);
+  for (const [o, m] of await reconcileConcepts(s, own, ref, extra(base.nodeStatus), new Set(base.missingNodes))) {
+    result.concepts[o] = m.ref;
+    if (m.reason) result.notes[o] = m.reason;
+  }
+  const after = compareMaps(own, ref, { ...exact, matching: 'llm' }, result);
+  for (const [o, m] of await reconcilePropositions(s, own, ref, extra(after.edgeStatus), new Set(after.missingEdges))) {
+    result.propositions[o] = m.ref;
+    if (m.reason) result.notes[o] = m.reason;
+  }
+  return result;
+}

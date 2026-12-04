@@ -1,5 +1,6 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
+import { nodeText, type ConceptData, type ConceptMap } from './model';
 
 const elk = new ELK();
 
@@ -9,6 +10,23 @@ const LARGE = 120;
 const DENSE = 3;
 
 export type LayoutKind = 'hierarchical' | 'organic' | 'grid';
+
+/** Rough node size before the browser has measured it (for import layouts). */
+export const estimateSize = (d: ConceptData) => ({
+  w: Math.min(240, Math.max(90, nodeText(d).length * d.fontSize * 0.55 + 36)),
+  h: 26 + d.fontSize * 1.4 * Math.ceil((nodeText(d).length * d.fontSize * 0.55) / 200),
+});
+
+/** A map laid out automatically (e.g. after importing a file without positions). */
+export async function layoutMap(map: ConceptMap, kind: LayoutKind = 'organic'): Promise<ConceptMap> {
+  const pos = await computeLayout(
+    kind,
+    map.nodes.map((n) => ({ id: n.id, ...estimateSize(n.data) })),
+    map.edges.map((e) => ({ id: e.id, source: e.source, target: e.target, label: e.data.label })),
+  );
+  return { ...map, nodes: map.nodes.map((n) => ({ ...n, position: pos.get(n.id) ?? n.position })) };
+}
+
 type Box = { id: string; w: number; h: number };
 
 /** Returns top-left positions for each node id. */

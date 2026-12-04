@@ -1,7 +1,6 @@
 import { untrack } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
-import type { Edge, Node, useSvelteFlow } from '@xyflow/svelte';
-import { toPng, toSvg } from 'html-to-image';
+import type { useSvelteFlow } from '@xyflow/svelte';
 
 import {
   CANVAS_STYLES,
@@ -10,7 +9,6 @@ import {
   type ConceptData,
   type ConceptMap,
   type ConceptNode,
-  type Direction,
   type LinkData,
   type LinkEdge,
   emptyMap,
@@ -19,99 +17,38 @@ import {
   makeNode,
   nodeText,
   positionsKey,
-  scaleColor,
   toMap,
   uid,
 } from './model';
 import { DEFAULT_COMPARE, compareMaps, computeMeasures, type CentralityKey } from './analysis';
 import { download, importFile, loadImage, safeName, toCsv, toCxl, toJson } from './io';
-import { computeLayout, type LayoutKind } from './layout';
+import { computeLayout, estimateSize, layoutMap, type LayoutKind } from './layout';
 import { aggregateMaps, aggregateView, defaultMinCount, normLabel, sourceName, type AggregateInfo, type AggregateOptions } from './aggregate';
 import type { Shared } from './share';
 import * as db from './storage';
 import { fmtDate, t, tn } from './i18n.svelte';
-import { DEFAULT_LLM, HAS_PROXY, LOCAL_OLLAMA, groupSynonyms, listModels, usableSettings, reconcileConcepts, reconcilePropositions, type LlmSettings, type Reconciliation, type Suggestion } from './llm';
+import { DEFAULT_LLM, groupSynonyms, listModels, matchWithLlm, modelErrorMessage, usableSettings, type LlmSettings, type Reconciliation, type Suggestion } from './llm';
 
-// ---------------------------------------------------------------------------
-// Types for suggested ("ghost") elements. They live in the same nodes/edges
-// arrays as the real map and are told apart by their `type`.
-// ---------------------------------------------------------------------------
+import { diffCounts, framesBounds, replayFrame, replaySegment, type Frame, type ReplayCounts, type ReplayFade, type ReplayKey } from './replay';
+import {
+  acceptGhostIn, isDismissedRef, isGhost, missingEdgeId, missingGhosts, missingNodeId, resolveSuggestions, withGhosts,
+  type AnyEdge, type AnyNode, type GhostData, type GhostEdge, type GhostNode, type ResolvedSuggestion,
+} from './ghosts';
+import { duplicateGroups, labelKey, mergeInto, twinOf } from './duplicates';
+import { comparisonBadges, comparisonLinkColors, measureBadges, type EdgeOverlay, type NodeOverlay } from './overlays';
 
-export type GhostData = { label: string; rationale?: string; origin: 'compare' | 'assistant' };
-export type GhostNode = Node<GhostData, 'ghost'>;
-export type GhostEdgeData = { label: string; rationale?: string; origin: 'compare' | 'assistant'; direction?: Direction };
-export type GhostEdge = Edge<GhostEdgeData, 'ghostLink'>;
-export type AnyNode = ConceptNode | GhostNode;
-export type ReplayKind = 'added' | 'removed' | 'changed' | 'same';
-/** A step of a replay: a saved version (its time) or the current map. */
-export type ReplayKey = number | 'now';
-type Frame = ReturnType<typeof fromMap>;
-export type ReplayCounts = { added: number; removed: number; changed: number; moved: number; links: number };
+// Types and names components use, from the modules they live in.
+export type { AnyEdge, AnyNode, GhostEdge, GhostNode, ResolvedSuggestion } from './ghosts';
+export type { ReplayCounts, ReplayKey, ReplayKind } from './replay';
+export type { EdgeOverlay, NodeOverlay } from './overlays';
+export { MEASURE_NAMES } from './overlays';
 
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
-/** Progress of one phase of the replay, which runs from a to b of the whole. */
-const phase = (t: number, a: number, b: number) => ease(clamp01((t - a) / (b - a)));
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** At most this many different concept labels are sent to the language model at once. */
 const MAX_LLM_LABELS = 120;
 
-/** Names of the centrality measures (translated with t()). */
-export const MEASURE_NAMES: Record<CentralityKey, string> = { degree: 'Degree', betweenness: 'Betweenness', closeness: 'Closeness' };
-
-const sameData = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
-/** What changed from one step of a replay to the next. */
-function diffCounts(from: Frame, to: Frame): ReplayCounts {
-  const fromN = new Map(from.nodes.map((n) => [n.id, n]));
-  const toIds = new Set(to.nodes.map((n) => n.id));
-  const fromE = new Map(from.edges.map((e) => [e.id, e]));
-  const toE = new Set(to.edges.map((e) => e.id));
-  const c: ReplayCounts = { added: 0, removed: 0, changed: 0, moved: 0, links: 0 };
-  for (const n of to.nodes) {
-    const a = fromN.get(n.id);
-    if (!a) c.added++;
-    else {
-      if (!sameData(a.data, n.data)) c.changed++;
-      if (Math.hypot(a.position.x - n.position.x, a.position.y - n.position.y) > 2) c.moved++;
-    }
-  }
-  c.removed = from.nodes.filter((n) => !toIds.has(n.id)).length;
-  c.links =
-    to.edges.filter((e) => !fromE.has(e.id) || !sameData(fromE.get(e.id)!.data, e.data)).length +
-    from.edges.filter((e) => !toE.has(e.id)).length;
-  return c;
-}
-export type AnyEdge = LinkEdge | GhostEdge;
-
 export type Panel = 'style' | 'analyze' | 'compare' | 'assistant';
-/** How analysis or comparison marks a concept: a colored badge at the top right (the concept keeps its look). */
-export type NodeOverlay = { badge?: string; badgeColor?: string; badgeText?: string; title?: string };
-export type EdgeOverlay = { color?: string };
-/** An assistant suggestion plus the map elements it refers to or created. */
-export type ResolvedSuggestion = Suggestion & {
-  key: string;
-  targetId?: string; // existing element concerned (relabel / flag) or anchor
-  ghostNode?: string; // dashed concept created for add_concept
-  ghostEdge?: string; // dashed link created for add_concept / add_link
-};
 
 type Flow = ReturnType<typeof useSvelteFlow>;
-
-/** Rough node size before the browser has measured it (for import layouts). */
-const estimateSize = (d: ConceptData) => ({
-  w: Math.min(240, Math.max(90, nodeText(d).length * d.fontSize * 0.55 + 36)),
-  h: 26 + d.fontSize * 1.4 * Math.ceil((nodeText(d).length * d.fontSize * 0.55) / 200),
-});
-
-async function layoutMap(map: ConceptMap, kind: LayoutKind = 'organic'): Promise<ConceptMap> {
-  const pos = await computeLayout(
-    kind,
-    map.nodes.map((n) => ({ id: n.id, ...estimateSize(n.data) })),
-    map.edges.map((e) => ({ id: e.id, source: e.source, target: e.target, label: e.data.label })),
-  );
-  return { ...map, nodes: map.nodes.map((n) => ({ ...n, position: pos.get(n.id) ?? n.position })) };
-}
 
 const snapshot = (nodes: ConceptNode[], edges: LinkEdge[]) =>
   JSON.stringify([
@@ -121,11 +58,16 @@ const snapshot = (nodes: ConceptNode[], edges: LinkEdge[]) =>
 /** Fingerprint of stored positions (see positionsKey). */
 const keyOf = (p: Record<string, { x: number; y: number }>) => positionsKey(Object.entries(p).map(([id, position]) => ({ id, position })));
 const saveKey = (m: ConceptMap) => JSON.stringify([m.title, m.focusQuestion, m.nodes, m.edges, m.layouts, m.aggregate?.minCount, m.group]);
-const isGhost = (id: string) => id.startsWith('ghost');
 
 // ---------------------------------------------------------------------------
 // The workspace: all application state plus the actions that change it.
 // Components import the single `app` instance and read/write it directly.
+// The computations live in plain modules, tested on their own:
+//   ghosts.ts      suggestions (dashed elements): placing, accepting, dismissed
+//   replay.ts      frames and changes between versions
+//   duplicates.ts  concepts with the same label, merging
+//   overlays.ts    badges and link colors of Analyze and Compare
+//   aggregate.ts, analysis.ts, layout.ts, llm.ts, storage.ts, workbook.ts
 // ---------------------------------------------------------------------------
 
 const STYLE_KEY = 'conceptmappr:canvasStyle';
@@ -159,13 +101,15 @@ class Workspace {
   cmpOpt = $state(DEFAULT_COMPARE);
   llm = $state<LlmSettings>(usableSettings(db.loadSettings(DEFAULT_LLM)));
   user = $state<db.User | null>(null);
+  /** Whether the browser promised to keep the stored maps (null: unknown). */
+  persisted = $state<boolean | null>(null);
   /**
    * Replay of how the map changed, through chosen steps (saved versions and/or
    * the current map) in time order. t runs from 0 (first step) to 1 (last).
    */
   replay = $state<{ keys: ReplayKey[]; t: number; playing: boolean; counts: ReplayCounts[] } | null>(null);
   /** Per element during a replay: how visible it is and how it changed. */
-  replayFade = $state.raw<Record<string, { alpha: number; kind: ReplayKind }>>({});
+  replayFade = $state.raw<ReplayFade>({});
   private replayData: { frames: Frame[]; now: Frame; saved: { nodes: AnyNode[]; edges: AnyEdge[] } } | null = null;
   private raf = 0;
   /** The profile's maps are being loaded (after sign-in). */
@@ -250,55 +194,11 @@ class Workspace {
     this.panel === 'compare' && this.refMap ? compareMaps(this.semantic, this.refMap, this.cmpOpt, this.llmMatches) : null,
   );
 
-  nodeOverlay = $derived.by(() => {
-    const no: Record<string, NodeOverlay> = {};
-    if (this.measures) {
-      const m = this.measures;
-      const vals = m[this.measure];
-      const max = Math.max(...Object.values(vals), 1e-9);
-      for (const [id, v] of Object.entries(vals)) {
-        // The value is shown as a colored number; the concept itself keeps its look.
-        const c = scaleColor(v / max);
-        no[id] = m.degree[id] === 0
-          ? { badge: '0', badgeColor: '#cbd5e1', badgeText: '#334155', title: t('Isolated concept') }
-          : {
-              badge: Number.isInteger(v) ? String(v) : v.toFixed(2),
-              badgeColor: c.background,
-              badgeText: c.text,
-              title: `${t(MEASURE_NAMES[this.measure])}: ${v.toFixed(3)}\n${t('Darker for higher values.')}`,
-            };
-      }
-    }
-    if (this.comparison) {
-      const ref = this.refMap!;
-      for (const [id, s] of Object.entries(this.comparison.nodeStatus)) {
-        const kind = this.comparison.matchKind[id];
-        // Like Analyze: the concept keeps its look, a colored badge tells its status.
-        if (s === 'extra') no[id] = { badge: '≠', badgeColor: 'var(--extra)', badgeText: '#fff', title: t('Not in reference map') };
-        else if (kind === 'exact') no[id] = { badge: '✓', badgeColor: 'var(--ok)', badgeText: '#fff', title: t('Also in reference map') };
-        else {
-          const other = ref.nodes.find((n) => n.id === this.comparison!.matchedTo[id]);
-          no[id] = { badge: '≈', badgeColor: 'var(--fuzzy)', badgeText: '#fff', title: t(kind === 'llm' ? 'Matched by the LLM: “{label}”' : 'Matched despite typos: “{label}”', { label: other ? nodeText(other.data) : '' }) };
-        }
-      }
-    }
-    return no;
-  });
-
-  edgeOverlay = $derived.by(() => {
-    const eo: Record<string, EdgeOverlay> = {};
-    if (this.comparison) {
-      // Green: the same; blue: similar (a concept or the linking phrase matched via typos or the LLM); orange: only in my map.
-      const c = this.comparison;
-      const exact = (id: string) => c.matchKind[id] === 'exact';
-      for (const e of this.links) {
-        const s = c.edgeStatus[e.id];
-        if (!s) continue;
-        eo[e.id] = { color: s !== 'shared' ? 'var(--extra)' : c.edgeKind[e.id] === 'concepts' && exact(e.source) && exact(e.target) ? 'var(--ok)' : 'var(--fuzzy)' };
-      }
-    }
-    return eo;
-  });
+  nodeOverlay = $derived.by((): Record<string, NodeOverlay> => ({
+    ...(this.measures ? measureBadges(this.measures, this.measure) : {}),
+    ...(this.comparison ? comparisonBadges(this.comparison, this.refMap!) : {}),
+  }));
+  edgeOverlay = $derived<Record<string, EdgeOverlay>>(this.comparison ? comparisonLinkColors(this.comparison, this.links) : {});
 
   // --- Helpers -----------------------------------------------------------------
   setCanvasStyle(s: CanvasStyle) {
@@ -386,7 +286,7 @@ class Workspace {
   async login(user: db.User) {
     this.loading = true;
     await db.useUser(user);
-    db.requestPersistence();
+    db.requestPersistence().then((p) => (this.persisted = p));
     this.user = user;
     try { localStorage.setItem('conceptmappr:user', user.id); } catch { /* ignore */ }
     this.refreshModels();
@@ -795,32 +695,9 @@ class Workspace {
     const key = this.semanticKey;
     const refId = this.refId;
     try {
-      // Only ask about what exact matching could not resolve.
-      const own = this.semantic;
-      const ref = this.refMap;
-      const exact = { ...this.cmpOpt, matching: 'exact' as const };
-      const base = compareMaps(own, ref, exact);
-      const extra = (st: Record<string, string>) => new Set(Object.keys(st).filter((id) => st[id] === 'extra'));
-      const result: Reconciliation = { concepts: {}, propositions: {}, notes: {} };
-
-      // Step 1: concepts.
-      const concepts = await reconcileConcepts(this.llm, own, ref, extra(base.nodeStatus), new Set(base.missingNodes));
-      for (const [o, m] of concepts) {
-        result.concepts[o] = m.ref;
-        if (m.reason) result.notes[o] = m.reason;
-      }
-      // Step 2: propositions still unmatched once those concepts count as the same.
-      const after = compareMaps(own, ref, { ...exact, matching: 'llm' }, result);
-      const props = await reconcilePropositions(this.llm, own, ref, extra(after.edgeStatus), new Set(after.missingEdges));
-      for (const [o, m] of props) {
-        result.propositions[o] = m.ref;
-        if (m.reason) result.notes[o] = m.reason;
-      }
-      if (!concepts.size && !props.size) this.notify(t('The model found no further matches.'));
+      const result = await matchWithLlm(this.llm, this.semantic, this.refMap, this.cmpOpt);
       this.llmMatch = { refId, key, result, rejected: [] };
-      if (!Object.keys(result.concepts).length && !Object.keys(result.propositions).length) {
-        this.notify(t('The model found no additional matches.'));
-      }
+      if (!Object.keys(result.concepts).length && !Object.keys(result.propositions).length) this.notify(t('The model found no further matches.'));
     } catch (e) {
       this.llmError = (e as Error).message;
     } finally {
@@ -876,9 +753,7 @@ class Workspace {
 
   /** Index of the step pair shown at t, and the progress within it. */
   replaySegment(t = this.replay?.t ?? 0) {
-    const n = Math.max(1, (this.replay?.keys.length ?? 2) - 1);
-    const seg = Math.max(0, Math.min(n - 1, Math.floor(t * n)));
-    return { seg, local: t * n - seg, n };
+    return replaySegment(t, this.replay?.keys.length ?? 2);
   }
 
   playReplay() {
@@ -947,82 +822,18 @@ class Workspace {
 
   /** Fit the view to every step, so nothing moves out of sight. */
   private fitReplay() {
-    const frames = this.replayData?.frames ?? [];
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const f of frames)
-      for (const n of f.nodes) {
-        x0 = Math.min(x0, n.position.x);
-        y0 = Math.min(y0, n.position.y);
-        x1 = Math.max(x1, n.position.x + (n.width ?? 150));
-        y1 = Math.max(y1, n.position.y + (n.height ?? 44));
-      }
-    if (!isFinite(x0)) return;
-    setTimeout(() => this.flow?.fitBounds({ x: x0, y: y0 - 60, width: x1 - x0, height: y1 - y0 + 60 }, { padding: 0.12, duration: 300 }), 60);
+    const b = framesBounds(this.replayData?.frames ?? []);
+    if (b) setTimeout(() => this.flow?.fitBounds({ ...b, y: b.y - 60, height: b.height + 60 }, { padding: 0.12, duration: 300 }), 60);
   }
 
-  /**
-   * One frame between two steps: removed elements fade out first, then
-   * concepts move and change, then new elements fade in.
-   */
   private renderReplay(t: number) {
     const d = this.replayData;
     if (!d || d.frames.length < 2) return;
     const { seg, local } = this.replaySegment(t);
-    const from = d.frames[seg];
-    const to = d.frames[seg + 1];
-    const out = 1 - phase(local, 0, 0.3);
-    const move = phase(local, 0.2, 0.8);
-    const fadeIn = phase(local, 0.7, 1);
-    const late = local >= 0.5;
-    const fade: Record<string, { alpha: number; kind: ReplayKind }> = {};
-    const toN = new Map(to.nodes.map((n) => [n.id, n]));
-    const fromN = new Set(from.nodes.map((n) => n.id));
-    const nodes: ConceptNode[] = [];
-    for (const a of from.nodes) {
-      const b = toN.get(a.id);
-      if (!b) {
-        nodes.push({ ...a, selected: false });
-        fade[a.id] = { alpha: out, kind: 'removed' };
-        continue;
-      }
-      const size = (k: 'width' | 'height') => (a[k] && b[k] ? lerp(a[k], b[k], move) : late ? b[k] : a[k]);
-      const w = size('width');
-      const h = size('height');
-      nodes.push({
-        ...(late ? b : a),
-        ...(w ? { width: w } : {}),
-        ...(h ? { height: h } : {}),
-        position: { x: lerp(a.position.x, b.position.x, move), y: lerp(a.position.y, b.position.y, move) },
-        selected: false,
-      });
-      fade[a.id] = { alpha: 1, kind: sameData(a.data, b.data) ? 'same' : 'changed' };
-    }
-    for (const b of to.nodes) {
-      if (fromN.has(b.id)) continue;
-      nodes.push({ ...b, selected: false });
-      fade[b.id] = { alpha: fadeIn, kind: 'added' };
-    }
-    const toE = new Map(to.edges.map((e) => [e.id, e]));
-    const fromE = new Set(from.edges.map((e) => e.id));
-    const edges: LinkEdge[] = [];
-    for (const a of from.edges) {
-      const b = toE.get(a.id);
-      if (!b) {
-        edges.push({ ...a, selected: false });
-        fade[a.id] = { alpha: out, kind: 'removed' };
-      } else {
-        edges.push({ ...(late ? b : a), selected: false });
-        fade[a.id] = { alpha: 1, kind: sameData(a.data, b.data) ? 'same' : 'changed' };
-      }
-    }
-    for (const b of to.edges) {
-      if (fromE.has(b.id)) continue;
-      edges.push({ ...b, selected: false });
-      fade[b.id] = { alpha: fadeIn, kind: 'added' };
-    }
-    this.replayFade = fade;
-    this.nodes = nodes;
-    this.edges = edges;
+    const f = replayFrame(d.frames[seg], d.frames[seg + 1], local);
+    this.replayFade = f.fade;
+    this.nodes = f.nodes;
+    this.edges = f.edges;
   }
 
   // --- Undo / redo -----------------------------------------------------------------
@@ -1050,6 +861,9 @@ class Workspace {
     for (const real of [...this.accepted.keys()]) if (!this.has(real)) this.accepted.delete(real);
   }
   undo() {
+    // History is recorded shortly after each change; a change made just now is recorded first,
+    // or undo would skip it and revert the change before.
+    if (this.meta && !this.replay) this.recordHistory(this.snapshotKey);
     const s = this.past.pop();
     if (!s) return;
     this.future.push(this.lastSnap);
@@ -1224,13 +1038,13 @@ class Workspace {
       const own = Object.entries(cmp.matchedTo).find(([, r]) => r === refId)?.[0];
       if (own) return this.focusElement(own);
     }
-    const ghostId = kind === 'node' ? `ghost-c-${refId}` : `ghost-ce-${refId}`;
+    const ghostId = kind === 'node' ? missingNodeId(refId) : missingEdgeId(refId);
     const exists = this.nodes.some((n) => n.id === ghostId) || this.edges.some((e) => e.id === ghostId);
     if (!exists) {
       this.dismissed.delete(ghostId);
       if (kind === 'edge') {
         const e = ref.edges.find((x) => x.id === refId);
-        if (e) [e.source, e.target].forEach((n) => this.dismissed.delete(`ghost-c-${n}`));
+        if (e) [e.source, e.target].forEach((n) => this.dismissed.delete(missingNodeId(n)));
       }
       this.showMissing(false);
     }
@@ -1239,38 +1053,10 @@ class Workspace {
   }
 
   // --- Suggestions (ghost elements) --------------------------------------------------
-  /** Free spot around an anchor (several angles/distances), else a row below the map. */
-  private placeNear(anchor: { x: number; y: number } | undefined, i: number, taken: { x: number; y: number }[]) {
-    const W = 170;
-    const H = 70;
-    const boxes = [
-      ...this.concepts.map((n) => ({ x: n.position.x, y: n.position.y, w: n.measured?.width ?? 120, h: n.measured?.height ?? 44 })),
-      ...taken.map((p) => ({ ...p, w: 140, h: 44 })),
-    ];
-    const free = (p: { x: number; y: number }) =>
-      !boxes.some((b) => p.x < b.x + b.w + 30 && p.x + W > b.x - 30 && p.y < b.y + b.h + 20 && p.y + H > b.y - 20);
-    if (anchor) {
-      for (const r of [190, 260, 340, 430]) {
-        for (let k = 0; k < 12; k++) {
-          const a = Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);
-          const p = { x: anchor.x + Math.cos(a) * r * 1.3, y: anchor.y + Math.sin(a) * r * 0.8 };
-          if (free(p)) return p;
-        }
-      }
-    }
-    const maxY = Math.max(0, ...this.concepts.map((n) => n.position.y + (n.measured?.height ?? 50)));
-    const minX = Math.min(0, ...this.concepts.map((n) => n.position.x));
-    return { x: minX + (i % 5) * 200, y: maxY + 120 + Math.floor(i / 5) * 90 };
-  }
-
   private setGhosts(origin: GhostData['origin'], gn: GhostNode[], ge: GhostEdge[]) {
-    const keepN = this.nodes.filter((n) => !(n.type === 'ghost' && n.data.origin === origin));
-    const keepIds = new Set(keepN.map((n) => n.id));
-    this.nodes = [...keepN, ...gn];
-    this.edges = [
-      ...this.edges.filter((e) => !(e.type === 'ghostLink' && e.data?.origin === origin) && (!isGhost(e.source) || keepIds.has(e.source)) && (!isGhost(e.target) || keepIds.has(e.target))),
-      ...ge,
-    ];
+    const r = withGhosts(this.nodes, this.edges, origin, gn, ge);
+    this.nodes = r.nodes;
+    this.edges = r.edges;
   }
 
   /** Removes the dashed suggestions of the comparison; accepted ones are real elements by now and stay. */
@@ -1298,97 +1084,18 @@ class Workspace {
     this.showingMissing = true;
     this.dismissDeleted();
     const previous = new Map(this.nodes.filter((n) => n.type === 'ghost').map((n) => [n.id, n.position]));
-    const ownOf = new Map<string, string>();
-    for (const [own, r] of Object.entries(cmp.matchedTo)) if (!ownOf.has(r)) ownOf.set(r, own);
-    const pos = new Map(this.concepts.map((n) => [n.id, n.position]));
-    const gn: GhostNode[] = [];
-    const taken: { x: number; y: number }[] = [];
-    // Place suggestions attached to existing concepts first, so chains of
-    // missing concepts can anchor on each other.
-    const pending = [...cmp.missingNodes];
-    const linkTo = (rid: string) => ref.edges.find((e) => (e.source === rid && ownOf.has(e.target)) || (e.target === rid && ownOf.has(e.source)));
-    while (pending.length) {
-      const idx = pending.findIndex((rid) => linkTo(rid));
-      const rid = pending.splice(idx >= 0 ? idx : 0, 1)[0];
-      const link = linkTo(rid);
-      const anchor = link ? pos.get(ownOf.get(link.source === rid ? link.target : link.source)!) : undefined;
-      const id = `ghost-c-${rid}`;
-      if (this.dismissed.has(id)) continue;
-      const p = previous.get(id) ?? this.placeNear(anchor, gn.length, taken);
-      taken.push(p);
-      pos.set(id, p);
-      gn.push({ id, type: 'ghost', position: p, data: { label: nodeText(ref.nodes.find((n) => n.id === rid)!.data), origin: 'compare', rationale: 'In the reference map' } });
-      ownOf.set(rid, id);
-    }
-    const ge: GhostEdge[] = [];
-    for (const rid of cmp.missingEdges) {
-      const e = ref.edges.find((x) => x.id === rid)!;
-      const s = ownOf.get(e.source);
-      const t = ownOf.get(e.target);
-      if (s && t && !this.dismissed.has(`ghost-ce-${rid}`)) ge.push({ id: `ghost-ce-${rid}`, type: 'ghostLink', source: s, target: t, data: { label: e.data.label, origin: 'compare', direction: e.data.direction } });
-    }
-    this.setGhosts('compare', gn, ge);
+    const g = missingGhosts(cmp, ref, this.concepts, previous, this.dismissed);
+    this.setGhosts('compare', g.nodes, g.edges);
     if (fit) this.fit(50);
   }
 
-  private findNode(label?: string) {
-    if (!label) return undefined;
-    const norm = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
-    const l = norm(label);
-    return this.concepts.find((n) => norm(n.data.label) === l)
-      ?? this.concepts.find((n) => n.data.label && (norm(n.data.label).includes(l) || l.includes(norm(n.data.label))));
-  }
-  private findTarget(target: string) {
-    const parts = target.split(/\s*(?:->|→|—>|-->)\s*/);
-    if (parts.length === 2) {
-      const s = this.findNode(parts[0]);
-      const t = this.findNode(parts[1]);
-      const e = s && t && this.links.find((x) => (x.source === s.id && x.target === t.id) || (x.source === t.id && x.target === s.id));
-      if (e) return e.id;
-    }
-    return this.findNode(target)?.id ?? this.links.find((e) => e.data!.label.toLowerCase() === target.toLowerCase())?.id;
-  }
-
   applySuggestions(list: Suggestion[]) {
-    const gn: GhostNode[] = [];
-    const ge: GhostEdge[] = [];
-    const taken: { x: number; y: number }[] = [];
-    const resolved = list.map((s, i): ResolvedSuggestion => {
-      const key = uid('s');
-      if (s.type === 'add_concept') {
-        const anchor = this.findNode(s.connect_to);
-        const ghostNode = `ghost-a-${uid('x')}`;
-        const p = this.placeNear(anchor?.position, i, taken);
-        taken.push(p);
-        gn.push({ id: ghostNode, type: 'ghost', position: p, data: { label: s.label, origin: 'assistant', rationale: s.rationale } });
-        let ghostEdge: string | undefined;
-        if (anchor) {
-          ghostEdge = `ghost-ae-${uid('x')}`;
-          ge.push({ id: ghostEdge, type: 'ghostLink', source: anchor.id, target: ghostNode, data: { label: s.linking_phrase ?? '', origin: 'assistant', rationale: s.rationale } });
-        }
-        return { ...s, key, targetId: anchor?.id, ghostNode, ghostEdge };
-      }
-      if (s.type === 'add_link') {
-        const a = this.findNode(s.from);
-        const b = this.findNode(s.to);
-        if (a && b && a.id !== b.id) {
-          const ghostEdge = `ghost-ae-${uid('x')}`;
-          ge.push({ id: ghostEdge, type: 'ghostLink', source: a.id, target: b.id, data: { label: s.linking_phrase ?? '', origin: 'assistant', rationale: s.rationale } });
-          return { ...s, key, targetId: a.id, ghostEdge };
-        }
-        return { ...s, key, targetId: a?.id ?? b?.id };
-      }
-      return { ...s, key, targetId: this.findTarget(s.target) };
-    });
-    this.setGhosts('assistant', gn, ge);
-    const relabels: typeof this.relabels = {};
-    for (const r of resolved) {
-      if (r.type === 'relabel' && r.targetId) relabels[r.targetId] = { label: r.new_label, rationale: r.rationale };
-    }
-    this.relabels = relabels;
-    this.suggestions = resolved;
+    const r = resolveSuggestions(list, this.concepts, this.links);
+    this.setGhosts('assistant', r.nodes, r.edges);
+    this.relabels = r.relabels;
+    this.suggestions = r.resolved;
     this.dismissedSuggestions = [];
-    return resolved;
+    return r.resolved;
   }
 
   /** Where a suggestion card leads on the map: the dashed element if there is one. */
@@ -1453,7 +1160,7 @@ class Workspace {
     for (const id of ids) {
       const node = ref.nodes.find((n) => n.id === cmp.matchedTo[id]);
       if (node) {
-        const twin = this.twinOf(id, node.data.label);
+        const twin = twinOf(this.concepts, id, node.data.label);
         if (twin) {
           this.mergeConcepts([[twin.id, id]]);
           merged++;
@@ -1469,8 +1176,8 @@ class Workspace {
       if (edge) {
         // The same link with that phrase already exists: drop this one instead of duplicating it.
         const own = this.links.find((e) => e.id === id);
-        const k = this.labelKey(edge.data.label);
-        const twin = own && this.links.find((e) => e.id !== id && this.labelKey(e.data!.label) === k &&
+        const k = labelKey(edge.data.label);
+        const twin = own && this.links.find((e) => e.id !== id && labelKey(e.data!.label) === k &&
           ((e.source === own.source && e.target === own.target) || (e.source === own.target && e.target === own.source)));
         if (twin) {
           this.edges = this.edges.filter((e) => e.id !== id);
@@ -1489,26 +1196,13 @@ class Workspace {
   }
 
   // --- Duplicate concepts ---------------------------------------------------------
-  /** How labels are compared for duplicates: spaces tidied, case ignored. */
-  private labelKey = (label: string) => label.replace(/\s+/g, ' ').trim().toLowerCase();
-
   /** Another concept that already has this label (or null). */
   twinOf(id: string, label: string) {
-    const k = this.labelKey(label);
-    return k ? (this.concepts.find((c) => c.id !== id && this.labelKey(c.data.label) === k) ?? null) : null;
+    return twinOf(this.concepts, id, label);
   }
 
   /** Concepts whose label occurs more than once: label and ids, the oldest first. */
-  duplicates = $derived.by(() => {
-    const groups = new Map<string, string[]>();
-    for (const c of this.concepts) {
-      const k = this.labelKey(c.data.label);
-      if (k) groups.set(k, [...(groups.get(k) ?? []), c.id]);
-    }
-    return [...groups.values()]
-      .filter((ids) => ids.length > 1)
-      .map((ids) => ({ label: nodeText(this.concepts.find((c) => c.id === ids[0])!.data), ids }));
-  });
+  duplicates = $derived(duplicateGroups(this.concepts));
 
   /** Merges each group of duplicates into its first concept. */
   mergeDuplicates(groups = this.duplicates) {
@@ -1520,55 +1214,21 @@ class Workspace {
 
   /** Merges each dropped concept into the kept one: its links move over, duplicates and self-links go. */
   mergeConcepts(pairs: [keep: string, drop: string][]) {
-    const into = new Map(pairs.map(([k, d]) => [d, k]));
-    const seen = new Set<string>();
-    this.edges = this.edges
-      .map((e) => ({ ...e, source: into.get(e.source) ?? e.source, target: into.get(e.target) ?? e.target }))
-      .filter((e) => {
-        if (e.source === e.target) return false;
-        if (e.type !== 'link') return true;
-        const k = `${e.source}|${e.target}|${e.data!.label.trim().toLowerCase()}|${e.data!.direction}`;
-        if (seen.has(k)) return false;
-        seen.add(k);
-        return true;
-      });
-    this.nodes = this.nodes.filter((n) => !into.has(n.id));
+    const r = mergeInto(this.nodes, this.edges, pairs);
+    this.edges = r.edges;
+    this.nodes = r.nodes;
   }
 
   acceptGhost(id: string) {
-    const idMap = new Map<string, string>();
-    const newNodes: ConceptNode[] = [];
-    const newEdges: LinkEdge[] = [];
-    const acceptNode = (gid: string) => {
-      if (!isGhost(gid)) return gid;
-      if (idMap.has(gid)) return idMap.get(gid)!;
-      const g = this.nodes.find((x) => x.id === gid) as GhostNode;
-      const n = makeNode(g.data.label, g.position);
-      newNodes.push(n);
-      idMap.set(gid, n.id);
-      return n.id;
-    };
-    const ge = this.edges.find((e): e is GhostEdge => e.id === id && e.type === 'ghostLink');
-    if (ge) {
-      const e = makeEdge(acceptNode(ge.source), acceptNode(ge.target), { label: ge.data!.label, direction: ge.data!.direction ?? 'forward' });
-      newEdges.push(e);
-      this.accepted.set(e.id, id);
-    } else acceptNode(id);
-    for (const [gid, real] of idMap) this.accepted.set(real, gid);
-    this.nodes = [...this.nodes.filter((n) => !idMap.has(n.id)), ...newNodes];
-    this.edges = [
-      ...this.edges.filter((e) => e.id !== id).map((e) => (idMap.has(e.source) || idMap.has(e.target) ? { ...e, source: idMap.get(e.source) ?? e.source, target: idMap.get(e.target) ?? e.target } : e)),
-      ...newEdges,
-    ];
+    const r = acceptGhostIn(this.nodes, this.edges, id);
+    for (const [real, ghost] of r.created) this.accepted.set(real, ghost);
+    this.nodes = r.nodes;
+    this.edges = r.edges;
   }
 
   /** Whether a missing reference element was dismissed (a link also when one of its missing concepts was). */
   isDismissed(kind: 'node' | 'edge', refId: string): boolean {
-    if (kind === 'node') return this.dismissed.has(`ghost-c-${refId}`);
-    if (this.dismissed.has(`ghost-ce-${refId}`)) return true;
-    const e = this.refMap?.edges.find((x) => x.id === refId);
-    const missing = new Set(this.comparison?.missingNodes ?? []);
-    return !!e && [e.source, e.target].some((n) => missing.has(n) && this.dismissed.has(`ghost-c-${n}`));
+    return isDismissedRef(kind, refId, this.dismissed, this.refMap, this.comparison?.missingNodes ?? []);
   }
 
   private has(id: string) {
@@ -1622,21 +1282,9 @@ class Workspace {
       return download(`${name}.cxl`, toCxl(m, sizes), 'application/xml');
     }
     if (!this.concepts.length || !this.flow) return this.notify(t('The map is empty.'));
-    const b = this.flow.getNodesBounds(this.concepts);
-    const pad = 90;
-    const width = Math.ceil(b.width + pad * 2);
-    const height = Math.ceil(b.height + pad * 2);
-    const el = document.querySelector<HTMLElement>('.svelte-flow__viewport')!;
-    const opts = {
-      backgroundColor: CANVAS_STYLES[this.canvasStyle].exportBg,
-      width,
-      height,
-      style: { width: `${width}px`, height: `${height}px`, transform: `translate(${pad - b.x}px, ${pad - b.y}px) scale(1)` },
-      filter: (n: HTMLElement) => !(n.classList && ['svelte-flow__handle', 'svelte-flow__resize-control', 'ghost', 'ghost-label'].some((c) => n.classList.contains(c))),
-    };
     this.editingId = null;
-    const url = kind === 'png' ? await toPng(el, { ...opts, pixelRatio: 2 }) : await toSvg(el, opts);
-    download(`${name}.${kind}`, await (await fetch(url)).blob());
+    const { mapImage } = await import('./image-export');
+    download(`${name}.${kind}`, await mapImage(kind, this.flow, this.concepts, CANVAS_STYLES[this.canvasStyle].exportBg));
   }
 
   setLlm(s: LlmSettings) {
@@ -1665,12 +1313,7 @@ class Workspace {
       if (settings !== this.llm) return;
       this.models = null;
       this.modelStatus = 'error';
-      const msg = (e as Error).message;
-      this.modelError = !/fetch|network|timeout|load failed|404|502|503|504|500/i.test(msg)
-        ? msg
-        : HAS_PROXY || !settings.baseUrl.startsWith(LOCAL_OLLAMA.slice(0, 22))
-          ? t('No language model reachable at {url}. Is Ollama running?', { url: settings.baseUrl })
-          : t('No language model found on this computer. The assistant needs Ollama, started so that this site may use it: {cmd}', { cmd: `OLLAMA_ORIGINS=${location.origin} ollama serve` });
+      this.modelError = modelErrorMessage((e as Error).message, settings);
     }
   }
 }

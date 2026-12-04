@@ -236,11 +236,16 @@ export async function importProfile(text: string): Promise<User> {
 }
 
 /** Ask the browser not to clear this site's data automatically (e.g. when disk space runs low). */
-export async function requestPersistence() {
+/**
+ * Asks the browser to keep this site's data (not to delete it when space runs
+ * low or the site goes unused). Returns whether it does; null if unknown.
+ */
+export async function requestPersistence(): Promise<boolean | null> {
   try {
-    if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist();
+    if (!navigator.storage?.persist) return null;
+    return (await navigator.storage.persisted()) || (await navigator.storage.persist());
   } catch {
-    /* not supported */
+    return null;
   }
 }
 

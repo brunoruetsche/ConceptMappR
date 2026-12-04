@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { backupDue as backupDue_, DAY, snooze, snoozedUntil } from './lib/backup';
   import { onMount, untrack } from 'svelte';
   import { SvelteFlowProvider } from '@xyflow/svelte';
   import { app, type Panel } from './lib/state.svelte';
@@ -92,15 +93,14 @@
     app.dialog = 'add';
   }
 
-  const DAY = 86_400_000;
   const backupAge = $derived(app.user?.lastBackup ? Math.floor((Date.now() - app.user.lastBackup) / DAY) : null);
-  // Remind people to back up when maps changed since the last backup and it's been a week.
-  const backupDue = $derived.by(() => {
-    const u = app.user;
-    if (!u) return false;
-    const since = u.lastBackup ?? 0;
-    return app.library.some((m) => m.updatedAt > since) && Date.now() - (u.lastBackup ?? u.createdAt) > 7 * DAY;
+  /** The reminder banner was postponed until (“Later”). */
+  let laterUntil = $state(0);
+  $effect(() => {
+    if (app.user) laterUntil = snoozedUntil(app.user.id);
   });
+  const backupDue = $derived(!!app.user && backupDue_(app.user, app.library, app.persisted));
+  const showBackupBanner = $derived(!!app.user && !app.loading && backupDue_(app.user, app.library, app.persisted, Date.now(), laterUntil));
   const backupLabel = $derived(backupAge === null ? t('never') : backupAge === 0 ? t('today') : backupAge === 1 ? t('yesterday') : t('{n} days ago', { n: backupAge }));
 
   function onbeforeunload(e: BeforeUnloadEvent) {
@@ -254,6 +254,7 @@
             <div class="menu-info">
               <strong>{t('Stored in this browser only')}</strong>
               {t('Your maps are not on a server. Clearing browser data deletes them. A backup keeps them safe and moves them to another browser.')}
+              <span class="menu-keep">{app.persisted ? t('This browser has promised to keep them until you delete them.') : t('The browser may delete them when space runs low or after a long time without visits.')}</span>
               <span class="menu-backup" class:due={backupDue}>{t('Last backup: {when}', { when: backupLabel })}</span>
             </div>
             <button onclick={() => { menu = null; app.backupProfile(); }}>
@@ -302,6 +303,14 @@
     <span><strong>{t('Your latest changes are not saved.')}</strong> {app.saveError}</span>
     <button class="btn small" onclick={() => app.flush()}>{t('Retry')}</button>
     <button class="btn small" onclick={() => app.exportAs('json')} title={t('Keep a copy of this map as a file')}>{t('Download map')}</button>
+  </div>
+{/if}
+
+{#if showBackupBanner && app.saveState !== 'error'}
+  <div class="save-banner backup-banner" role="status">
+    <span><strong>{t('Time for a backup.')}</strong> {t('Your maps are stored only in this browser. Last backup: {when}.', { when: backupLabel })}</span>
+    <button class="btn small primary" onclick={() => app.backupProfile()}>{t('Back up now')}</button>
+    <button class="btn small" title={t('Remind me again in 3 days')} onclick={() => (laterUntil = snooze(app.user!.id))}>{t('Later')}</button>
   </div>
 {/if}
 

@@ -9,7 +9,8 @@ The original R Shiny app is in [`legacy/shiny-app/`](legacy/shiny-app/) for refe
 ```bash
 npm install
 npm run dev          # http://localhost:5173
-npm test             # analysis/matching/import tests (reference values from igraph)
+npm test             # unit tests: analysis, matching, import, suggestions, replay (reference values from igraph)
+npm run test:e2e     # browser tests of the main flows (Playwright; first: npx playwright install chromium)
 npm run check        # type checking (svelte-check)
 npm run build        # static files in dist/, servable by any web server
 ```

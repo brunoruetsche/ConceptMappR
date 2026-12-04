@@ -80,6 +80,8 @@ kbd { font: 500 11px/1.6 inherit; border: 1px solid var(--border); border-bottom
   font-size: 13px;
 }
 .save-banner span { flex: 1; }
+.backup-banner { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.menu-keep { display: block; margin-top: 6px; }
 .toolbar { margin-left: auto; display: flex; gap: 6px; align-items: center; }
 
 .btn {

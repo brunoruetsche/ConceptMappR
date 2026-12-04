@@ -26,3 +26,7 @@ legacy/shiny-app/tmp/
 legacy/shiny-app/logs/
 legacy/shiny-app/rsconnect/
 legacy/*.bundle
+
+# Browser tests
+test-results/
+playwright-report/
