@@ -27,7 +27,7 @@
   <Section title={t('Overview')}>
     {#snippet info()}
       <p>{t('Network measures of your map. They update live while you draw. Hover over a value for its meaning.')}</p>
-      <p>{t('Links are treated as undirected, as in the original ConceptMappR.')}</p>
+      <p>{t('Links are treated as undirected: their direction is not taken into account.')}</p>
     {/snippet}
     <div class="stats">
       {#each stats as [k, v, t] (k)}

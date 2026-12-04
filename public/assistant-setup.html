@@ -53,6 +53,7 @@
   <section lang="en">
     <h1>Set up the assistant</h1>
     <p class="lead">The assistant and LLM matching use a language model that runs on your own computer. Your maps are never sent anywhere else. This takes about 10 minutes, most of it waiting for the download.</p>
+    <p class="note">On Windows? Follow the <a href="#windows-en">Windows guide, step by step</a>.</p>
 
     <div class="card">
       <h2><span class="step">1</span>Install Ollama</h2>
@@ -84,7 +85,7 @@ brew services restart ollama</code></pre>
       <details>
         <summary>Windows</summary>
         <pre><code>setx OLLAMA_ORIGINS "<span class="origin">https://brunoruetsche.github.io</span>"</code></pre>
-        <p>Then quit Ollama (right-click the llama icon in the taskbar → <em>Quit Ollama</em>) and start it again from the Start menu. This setting is permanent.</p>
+        <p>Then quit Ollama (right-click the llama icon in the taskbar → <em>Quit Ollama</em>) and start it again from the Start menu. This setting is permanent. More detail: <a href="#windows-en">Windows guide, step by step</a>.</p>
       </details>
       <details>
         <summary>Linux (Ollama as a system service)</summary>
@@ -115,6 +116,48 @@ sudo systemctl restart ollama</code></pre>
       <p class="note">Works in Chrome, Edge and Firefox. Safari may block the connection; if so, use one of the others.</p>
     </div>
 
+
+    <div class="card" id="windows-en">
+      <h2>Windows, step by step</h2>
+      <h3>1. Install Ollama</h3>
+      <ol>
+        <li>Open <a href="https://ollama.com/download/windows" target="_blank" rel="noopener">ollama.com/download/windows</a> and click <strong>Download for Windows</strong>.</li>
+        <li>Open the downloaded file <code>OllamaSetup.exe</code> and click <strong>Install</strong>. No administrator rights are needed.</li>
+        <li>When it is done, a llama icon appears at the bottom right of the taskbar (maybe hidden behind the small <strong>^</strong> arrow). Ollama now runs in the background.</li>
+      </ol>
+      <h3>2. Open PowerShell</h3>
+      <p>Click the Start button, type <strong>PowerShell</strong> and press Enter. A window with a blinking cursor opens; the commands below are typed (or pasted with a right-click) there and run with Enter.</p>
+      <h3>3. Download a model</h3>
+      <pre><code>ollama pull qwen3:8b</code></pre>
+      <p>This downloads about 5 GB and shows a progress bar. With less than 16 GB of memory, use <code>ollama pull qwen3:4b</code> instead.</p>
+      <h3>4. Allow ConceptMappR to use Ollama</h3>
+      <pre><code>setx OLLAMA_ORIGINS "<span class="origin">https://brunoruetsche.github.io</span>"</code></pre>
+      <p>Windows answers <em>SUCCESS: Specified value was saved.</em></p>
+      <details>
+        <summary>Without a command: in the Windows settings</summary>
+        <ol>
+          <li>Click Start, type <strong>environment variables</strong> and open <strong>Edit environment variables for your account</strong>.</li>
+          <li>Under <em>User variables</em>, click <strong>New…</strong></li>
+          <li>Variable name: <code>OLLAMA_ORIGINS</code> · Variable value: <code class="origin">https://brunoruetsche.github.io</code></li>
+          <li>Click <strong>OK</strong> twice.</li>
+        </ol>
+      </details>
+      <h3>5. Restart Ollama</h3>
+      <p>The setting only takes effect when Ollama starts again: right-click the llama icon in the taskbar → <strong>Quit Ollama</strong>. Then open <strong>Ollama</strong> again from the Start menu.</p>
+      <h3>6. Check and connect</h3>
+      <ol>
+        <li>Open <a href="http://localhost:11434" target="_blank" rel="noopener">http://localhost:11434</a> in your browser. It should say <em>Ollama is running</em>.</li>
+        <li>Open ConceptMappR and choose the <strong>Assistant</strong> tab. If Edge or Chrome asks whether the site may access devices on your local network, choose <strong>Allow</strong>.</li>
+        <li>The dot next to the model turns <strong>green</strong>.</li>
+      </ol>
+      <h3>If something does not work</h3>
+      <ul>
+        <li><strong>“ollama is not recognized”</strong> in PowerShell: close PowerShell and open it again (it only finds programs installed before it was opened).</li>
+        <li><strong>The dot stays red:</strong> Ollama was probably not restarted after step 4. Quit it via the llama icon and start it again, then click <strong>⟳</strong> in ConceptMappR.</li>
+        <li><strong>No llama icon:</strong> start <strong>Ollama</strong> from the Start menu.</li>
+      </ul>
+    </div>
+
     <h2>Troubleshooting</h2>
     <ul>
       <li><strong>Is Ollama running?</strong> Open <a href="http://localhost:11434" target="_blank" rel="noopener">http://localhost:11434</a>. It should say “Ollama is running”.</li>
@@ -129,6 +172,7 @@ sudo systemctl restart ollama</code></pre>
   <section lang="de">
     <h1>Assistent einrichten</h1>
     <p class="lead">Der Assistent und die LLM-Zuordnung nutzen ein Sprachmodell, das auf deinem eigenen Computer läuft. Deine Maps werden nirgendwo anders hingeschickt. Das dauert etwa 10 Minuten, das meiste davon ist Warten auf den Download.</p>
+    <p class="note">Unter Windows? Folge der <a href="#windows-de">Windows-Anleitung Schritt für Schritt</a>.</p>
 
     <div class="card">
       <h2><span class="step">1</span>Ollama installieren</h2>
@@ -160,7 +204,7 @@ brew services restart ollama</code></pre>
       <details>
         <summary>Windows</summary>
         <pre><code>setx OLLAMA_ORIGINS "<span class="origin">https://brunoruetsche.github.io</span>"</code></pre>
-        <p>Beende danach Ollama (Rechtsklick auf das Lama-Symbol in der Taskleiste → <em>Quit Ollama</em>) und starte es über das Startmenü neu. Diese Einstellung bleibt dauerhaft.</p>
+        <p>Beende danach Ollama (Rechtsklick auf das Lama-Symbol in der Taskleiste → <em>Quit Ollama</em>) und starte es über das Startmenü neu. Diese Einstellung bleibt dauerhaft. Ausführlicher: <a href="#windows-de">Windows-Anleitung Schritt für Schritt</a>.</p>
       </details>
       <details>
         <summary>Linux (Ollama als Systemdienst)</summary>
@@ -189,6 +233,48 @@ sudo systemctl restart ollama</code></pre>
         <li>Der Punkt neben dem Modell wird <strong>grün</strong>. Bleibt er rot, klicke auf <strong>⟳</strong>, um erneut zu prüfen.</li>
       </ol>
       <p class="note">Funktioniert in Chrome, Edge und Firefox. Safari blockiert die Verbindung möglicherweise; verwende dann einen der anderen Browser.</p>
+    </div>
+
+
+    <div class="card" id="windows-de">
+      <h2>Windows Schritt für Schritt</h2>
+      <h3>1. Ollama installieren</h3>
+      <ol>
+        <li>Öffne <a href="https://ollama.com/download/windows" target="_blank" rel="noopener">ollama.com/download/windows</a> und klicke auf <strong>Download for Windows</strong>.</li>
+        <li>Öffne die heruntergeladene Datei <code>OllamaSetup.exe</code> und klicke auf <strong>Install</strong>. Administratorrechte sind nicht nötig.</li>
+        <li>Danach erscheint unten rechts in der Taskleiste ein Lama-Symbol (eventuell versteckt hinter dem kleinen Pfeil <strong>^</strong>). Ollama läuft jetzt im Hintergrund.</li>
+      </ol>
+      <h3>2. PowerShell öffnen</h3>
+      <p>Klicke auf Start, tippe <strong>PowerShell</strong> und drücke Enter. Es öffnet sich ein Fenster mit blinkendem Cursor; dort tippst du die Befehle unten ein (oder fügst sie mit Rechtsklick ein) und bestätigst mit Enter.</p>
+      <h3>3. Ein Modell herunterladen</h3>
+      <pre><code>ollama pull qwen3:8b</code></pre>
+      <p>Das lädt etwa 5 GB herunter und zeigt einen Fortschrittsbalken. Mit weniger als 16 GB Arbeitsspeicher nimm stattdessen <code>ollama pull qwen3:4b</code>.</p>
+      <h3>4. ConceptMappR erlauben, Ollama zu nutzen</h3>
+      <pre><code>setx OLLAMA_ORIGINS "<span class="origin">https://brunoruetsche.github.io</span>"</code></pre>
+      <p>Windows antwortet mit <em>ERFOLGREICH: Angegebener Wert wurde gespeichert.</em></p>
+      <details>
+        <summary>Ohne Befehl: in den Windows-Einstellungen</summary>
+        <ol>
+          <li>Klicke auf Start, tippe <strong>Umgebungsvariablen</strong> und öffne <strong>Umgebungsvariablen für dieses Konto bearbeiten</strong>.</li>
+          <li>Klicke unter <em>Benutzervariablen</em> auf <strong>Neu…</strong></li>
+          <li>Name der Variablen: <code>OLLAMA_ORIGINS</code> · Wert der Variablen: <code class="origin">https://brunoruetsche.github.io</code></li>
+          <li>Klicke zweimal auf <strong>OK</strong>.</li>
+        </ol>
+      </details>
+      <h3>5. Ollama neu starten</h3>
+      <p>Die Einstellung gilt erst, wenn Ollama neu startet: Rechtsklick auf das Lama-Symbol in der Taskleiste → <strong>Quit Ollama</strong>. Öffne danach <strong>Ollama</strong> wieder über das Startmenü.</p>
+      <h3>6. Prüfen und verbinden</h3>
+      <ol>
+        <li>Öffne <a href="http://localhost:11434" target="_blank" rel="noopener">http://localhost:11434</a> im Browser. Dort sollte <em>Ollama is running</em> stehen.</li>
+        <li>Öffne ConceptMappR und wähle den Tab <strong>Assistent</strong>. Fragt Edge oder Chrome, ob die Website auf Geräte in deinem lokalen Netzwerk zugreifen darf, wähle <strong>Zulassen</strong>.</li>
+        <li>Der Punkt neben dem Modell wird <strong>grün</strong>.</li>
+      </ol>
+      <h3>Wenn etwas nicht klappt</h3>
+      <ul>
+        <li><strong>«ollama» wird nicht erkannt</strong> in PowerShell: Schliesse PowerShell und öffne es neu (es findet nur Programme, die vor dem Öffnen installiert waren).</li>
+        <li><strong>Der Punkt bleibt rot:</strong> Ollama wurde nach Schritt 4 wohl nicht neu gestartet. Beende es über das Lama-Symbol, starte es neu und klicke in ConceptMappR auf <strong>⟳</strong>.</li>
+        <li><strong>Kein Lama-Symbol:</strong> Starte <strong>Ollama</strong> über das Startmenü.</li>
+      </ul>
     </div>
 
     <h2>Probleme lösen</h2>

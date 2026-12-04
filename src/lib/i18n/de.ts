@@ -212,7 +212,8 @@ export const de: Record<string, string> = {
   'Linking phrase': 'Verbindungswort',
   'Linking phrases must match': 'Verbindungswörter müssen übereinstimmen',
   Links: 'Verbindungen',
-  'Links are treated as undirected, as in the original ConceptMappR.': 'Verbindungen werden als ungerichtet behandelt, wie im ursprünglichen ConceptMappR.',
+  'Links are treated as undirected: their direction is not taken into account.':
+    'Verbindungen werden als ungerichtet behandelt: Ihre Richtung wird nicht berücksichtigt.',
   'Loading…': 'Wird geladen…',
   'Longest shortest path between two concepts': 'Längster kürzester Weg zwischen zwei Begriffen',
 
@@ -543,8 +544,8 @@ export const de: Record<string, string> = {
   '{group} — aggregated': '{group} – aggregiert',
   '<b>Exact</b>: concepts with the same label count as one.<br /><b>Allow typos</b>: labels may differ by a few letters.<br /><b>LLM</b>: a language model also merges synonyms and paraphrases, e.g. “global warming” and “climate change”. Merged labels are listed with the result, so you can check them.':
     '<b>Exakt</b>: Begriffe mit gleicher Bezeichnung zählen als einer.<br /><b>Tippfehler erlauben</b>: Bezeichnungen dürfen sich um einige Buchstaben unterscheiden.<br /><b>LLM</b>: Ein Sprachmodell fasst auch Synonyme und Umschreibungen zusammen, z. B. «Erderwärmung» und «Klimawandel». Die zusammengefassten Bezeichnungen werden beim Ergebnis aufgelistet, damit du sie prüfen kannst.',
-  'Links count as the same when they join the same two concepts. As in the original ConceptMappR, linking phrases and direction are ignored by default, because they vary a lot between people.':
-    'Verbindungen gelten als gleich, wenn sie dieselben zwei Begriffe verbinden. Wie im ursprünglichen ConceptMappR werden Verbindungswörter und Richtung standardmässig ignoriert, weil sie sich zwischen Personen stark unterscheiden.',
+  'Links count as the same when they join the same two concepts. Linking phrases and direction are ignored by default, because they vary a lot between people.':
+    'Verbindungen gelten als gleich, wenn sie dieselben zwei Begriffe verbinden. Verbindungswörter und Richtung werden standardmässig ignoriert, weil sie sich zwischen Personen stark unterscheiden.',
   'No language model connected': 'Kein Sprachmodell verbunden',
   'The model is matching…': 'Das Modell ordnet zu…',
   'Also written as: {labels}': 'Auch geschrieben als: {labels}',

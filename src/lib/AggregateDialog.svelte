@@ -71,7 +71,7 @@
     <span class="label">{t('Matching')}</span>
     <Info label={t('About “{title}”', { title: t('Matching') })}>
       <p>{@html t('<b>Exact</b>: concepts with the same label count as one.<br /><b>Allow typos</b>: labels may differ by a few letters.<br /><b>LLM</b>: a language model also merges synonyms and paraphrases, e.g. “global warming” and “climate change”. Merged labels are listed with the result, so you can check them.')}</p>
-      <p>{t('Links count as the same when they join the same two concepts. As in the original ConceptMappR, linking phrases and direction are ignored by default, because they vary a lot between people.')}</p>
+      <p>{t('Links count as the same when they join the same two concepts. Linking phrases and direction are ignored by default, because they vary a lot between people.')}</p>
     </Info>
   </div>
   <Segmented
