@@ -44,6 +44,9 @@ export function setLang(l: Lang) {
   }
 }
 
+/** The step-by-step guide for connecting a local language model (public/assistant-setup.html). */
+export const setupGuideUrl = () => `${import.meta.env.BASE_URL}assistant-setup.html#${state.lang}`;
+
 /** Locale for dates and numbers. */
 export const locale = () => (state.lang === 'de' ? 'de-CH' : 'en-GB');
 

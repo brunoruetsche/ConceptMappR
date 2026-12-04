@@ -41,5 +41,44 @@ export async function computeLayout(
         labels: e.label ? [{ text: e.label, width: e.label.length * 7 + 16, height: 22 }] : [],
       })),
   });
-  return new Map((graph.children ?? []).map((c) => [c.id, { x: c.x ?? 0, y: c.y ?? 0 }]));
+  const pos = new Map((graph.children ?? []).map((c) => [c.id, { x: c.x ?? 0, y: c.y ?? 0 }]));
+  // The stress layout places concepts by link distance but may stack them; push overlaps apart.
+  if (kind === 'organic') removeOverlaps(nodes, pos);
+  return pos;
+}
+
+/**
+ * Moves overlapping boxes apart (plus a margin), along the axis where they
+ * overlap least, until none overlap. Keeps the overall arrangement.
+ */
+export function removeOverlaps(nodes: Box[], pos: Map<string, { x: number; y: number }>, margin = 24) {
+  for (let round = 0; round < 200; round++) {
+    let moved = false;
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i];
+        const b = nodes[j];
+        const pa = pos.get(a.id);
+        const pb = pos.get(b.id);
+        if (!pa || !pb) continue;
+        const dx = pb.x + b.w / 2 - (pa.x + a.w / 2);
+        const dy = pb.y + b.h / 2 - (pa.y + a.h / 2);
+        const ox = (a.w + b.w) / 2 + margin - Math.abs(dx);
+        const oy = (a.h + b.h) / 2 + margin / 2 - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        moved = true;
+        // Half the overlap each, along the cheaper axis (with a tiny tie-breaker).
+        if (ox < oy) {
+          const s = (dx >= 0 ? 1 : -1) * (ox / 2 + 0.5);
+          pa.x -= s;
+          pb.x += s;
+        } else {
+          const s = (dy > 0 || (dy === 0 && i % 2 === 0) ? 1 : -1) * (oy / 2 + 0.5);
+          pa.y -= s;
+          pb.y += s;
+        }
+      }
+    }
+    if (!moved) return;
+  }
 }

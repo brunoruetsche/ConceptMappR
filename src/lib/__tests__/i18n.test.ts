@@ -46,6 +46,11 @@ describe('German translation', () => {
     expect(missing).toEqual([]);
   });
 
+  it('has no leftover translations', () => {
+    const used = new Set(usedTexts());
+    expect(Object.keys(de).filter((k) => !used.has(k))).toEqual([]);
+  });
+
   it('keeps placeholders and markup', () => {
     for (const [en, tr] of Object.entries(de)) {
       const marks = (s: string) => [...s.matchAll(/\{\w+\}|<\/?\w+[^>]*>/g)].map((m) => m[0]).sort();

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ConceptMappR · Set up the assistant</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<style>
+  :root { --accent: #2563eb; --soft: #e8f0fe; --text: #0f1c33; --muted: #5f6f88; --border: #dde5f0; --bg: #f4f7fc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text);
+    background: radial-gradient(900px 420px at 0% 0%, #d6e6ff 0%, transparent 60%), radial-gradient(700px 420px at 100% 100%, #ffe1dc 0%, transparent 60%), var(--bg); min-height: 100vh; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 22px 80px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  header svg { color: var(--accent); flex: none; }
+  h1 { font-size: 28px; letter-spacing: -0.02em; margin: 0; }
+  h2 { font-size: 19px; margin: 34px 0 8px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  p, li { color: #2b3a55; }
+  .lead { color: var(--muted); margin: 4px 0 24px; }
+  .langs { margin-left: auto; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: #fff; }
+  .langs a { padding: 3px 11px; border-radius: 999px; font-size: 13px; color: var(--muted); text-decoration: none; }
+  .langs a.active { background: var(--soft); color: var(--accent); font-weight: 600; }
+  .card { background: rgba(255, 255, 255, 0.85); border: 1px solid var(--border); border-radius: 16px; padding: 4px 22px 18px; margin: 16px 0; box-shadow: 0 8px 24px rgba(15, 28, 51, 0.06); }
+  .card h2 { margin-top: 18px; }
+  .step { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; margin-right: 8px; vertical-align: 1px; }
+  pre { background: #0f1c33; color: #e6edf7; border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-size: 13.5px; line-height: 1.5; position: relative; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  p code, li code { background: var(--soft); color: #1d3a7a; padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+  .copy { position: absolute; top: 8px; right: 8px; border: 1px solid #33415c; background: #1b2a45; color: #c9d6ea; border-radius: 7px; font-size: 12px; padding: 2px 9px; cursor: pointer; }
+  .copy:hover { background: #24375a; }
+  details { border-top: 1px solid var(--border); padding: 8px 0; }
+  details:first-of-type { border-top: none; }
+  summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .note { background: var(--soft); border-radius: 12px; padding: 10px 14px; color: #1d3a7a; }
+  .back { display: inline-block; margin-top: 28px; color: var(--accent); font-weight: 600; text-decoration: none; }
+  section[lang] { display: none; }
+  html[data-lang='en'] section[lang='en'], html[data-lang='de'] section[lang='de'] { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M9 10 L23 8 M9 10 L16 24 M23 8 L16 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.45" />
+      <circle cx="9" cy="10" r="5" fill="currentColor" /><circle cx="23" cy="8" r="4" fill="currentColor" opacity="0.75" /><circle cx="16" cy="24" r="5.5" fill="currentColor" opacity="0.9" />
+    </svg>
+    <strong>ConceptMappR</strong>
+    <nav class="langs"><a href="#en" data-set="en">English</a><a href="#de" data-set="de">Deutsch</a></nav>
+  </header>
+
+  <!-- ============================== English ============================== -->
+  <section lang="en">
+    <h1>Set up the assistant</h1>
+    <p class="lead">The assistant and LLM matching use a language model that runs on your own computer. Your maps are never sent anywhere else. This takes about 10 minutes, most of it waiting for the download.</p>
+
+    <div class="card">
+      <h2><span class="step">1</span>Install Ollama</h2>
+      <p>Download Ollama from <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a> and install it (Mac, Windows or Linux). On a Mac with Homebrew, <code>brew install ollama</code> also works.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">2</span>Download a model</h2>
+      <p>Open the Terminal (Mac, Linux) or PowerShell (Windows) and run:</p>
+      <pre><code>ollama pull qwen3:8b</code></pre>
+      <p>This downloads about 5 GB. A computer with 16 GB of memory works well. With less memory, try a smaller model such as <code>qwen3:4b</code> or <code>llama3.2:3b</code>.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">3</span>Allow this website to use Ollama</h2>
+      <p>For safety, Ollama only answers websites it knows. Tell it about this one, <code class="origin">https://brunoruetsche.github.io</code>, then restart Ollama. Choose your setup:</p>
+
+      <details open>
+        <summary>Mac, Ollama app (llama icon in the menu bar)</summary>
+        <pre><code>launchctl setenv OLLAMA_ORIGINS <span class="origin">https://brunoruetsche.github.io</span></code></pre>
+        <p>Then quit Ollama (click the llama icon in the menu bar → <em>Quit Ollama</em>) and open it again. The setting is forgotten after the Mac restarts: run the line again, then restart Ollama.</p>
+      </details>
+      <details>
+        <summary>Mac, installed with Homebrew</summary>
+        <pre><code>launchctl setenv OLLAMA_ORIGINS <span class="origin">https://brunoruetsche.github.io</span>
+brew services restart ollama</code></pre>
+        <p>The setting is forgotten after the Mac restarts: run both lines again.</p>
+      </details>
+      <details>
+        <summary>Windows</summary>
+        <pre><code>setx OLLAMA_ORIGINS "<span class="origin">https://brunoruetsche.github.io</span>"</code></pre>
+        <p>Then quit Ollama (right-click the llama icon in the taskbar → <em>Quit Ollama</em>) and start it again from the Start menu. This setting is permanent.</p>
+      </details>
+      <details>
+        <summary>Linux (Ollama as a system service)</summary>
+        <pre><code>sudo systemctl edit ollama.service</code></pre>
+        <p>Add these two lines, save, and close the editor:</p>
+        <pre><code>[Service]
+Environment="OLLAMA_ORIGINS=<span class="origin">https://brunoruetsche.github.io</span>"</code></pre>
+        <pre><code>sudo systemctl daemon-reload
+sudo systemctl restart ollama</code></pre>
+      </details>
+      <details>
+        <summary>Quick test on any computer (Terminal stays open)</summary>
+        <p>Quit Ollama first, then run the line for your system. Ollama runs as long as the window stays open.</p>
+        <h3>Mac, Linux</h3>
+        <pre><code>OLLAMA_ORIGINS=<span class="origin">https://brunoruetsche.github.io</span> ollama serve</code></pre>
+        <h3>Windows (PowerShell)</h3>
+        <pre><code>$env:OLLAMA_ORIGINS="<span class="origin">https://brunoruetsche.github.io</span>"; ollama serve</code></pre>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">4</span>Connect in ConceptMappR</h2>
+      <ol>
+        <li>Open ConceptMappR and choose the <strong>Assistant</strong> tab.</li>
+        <li>If your browser asks whether the site may access apps or devices on your local network, choose <strong>Allow</strong>.</li>
+        <li>The dot next to the model turns <strong>green</strong>. If it stays red, click <strong>⟳</strong> to check again.</li>
+      </ol>
+      <p class="note">Works in Chrome, Edge and Firefox. Safari may block the connection; if so, use one of the others.</p>
+    </div>
+
+    <h2>Troubleshooting</h2>
+    <ul>
+      <li><strong>Is Ollama running?</strong> Open <a href="http://localhost:11434" target="_blank" rel="noopener">http://localhost:11434</a>. It should say “Ollama is running”.</li>
+      <li><strong>“No language model found”:</strong> the website is not allowed yet (step 3), or Ollama was not restarted afterwards.</li>
+      <li><strong>“Connected, but no models are installed”:</strong> download a model (step 2).</li>
+      <li><strong>Very slow answers:</strong> use a smaller model, and leave “Let the model think first” off.</li>
+    </ul>
+    <a class="back" href="./">← Back to ConceptMappR</a>
+  </section>
+
+  <!-- ============================== Deutsch ============================== -->
+  <section lang="de">
+    <h1>Assistent einrichten</h1>
+    <p class="lead">Der Assistent und die LLM-Zuordnung nutzen ein Sprachmodell, das auf deinem eigenen Computer läuft. Deine Maps werden nirgendwo anders hingeschickt. Das dauert etwa 10 Minuten, das meiste davon ist Warten auf den Download.</p>
+
+    <div class="card">
+      <h2><span class="step">1</span>Ollama installieren</h2>
+      <p>Lade Ollama von <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a> herunter und installiere es (Mac, Windows oder Linux). Auf dem Mac mit Homebrew geht auch <code>brew install ollama</code>.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">2</span>Ein Modell herunterladen</h2>
+      <p>Öffne das Terminal (Mac, Linux) oder PowerShell (Windows) und gib ein:</p>
+      <pre><code>ollama pull qwen3:8b</code></pre>
+      <p>Das lädt etwa 5 GB herunter. Ein Computer mit 16 GB Arbeitsspeicher eignet sich gut. Mit weniger Speicher versuche ein kleineres Modell wie <code>qwen3:4b</code> oder <code>llama3.2:3b</code>.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">3</span>Dieser Website erlauben, Ollama zu nutzen</h2>
+      <p>Aus Sicherheitsgründen antwortet Ollama nur Websites, die es kennt. Teile ihm diese mit, <code class="origin">https://brunoruetsche.github.io</code>, und starte Ollama neu. Wähle dein System:</p>
+
+      <details open>
+        <summary>Mac, Ollama-App (Lama-Symbol in der Menüleiste)</summary>
+        <pre><code>launchctl setenv OLLAMA_ORIGINS <span class="origin">https://brunoruetsche.github.io</span></code></pre>
+        <p>Beende danach Ollama (Lama-Symbol in der Menüleiste → <em>Quit Ollama</em>) und öffne es wieder. Nach einem Neustart des Mac ist die Einstellung weg: Gib die Zeile erneut ein und starte Ollama neu.</p>
+      </details>
+      <details>
+        <summary>Mac, mit Homebrew installiert</summary>
+        <pre><code>launchctl setenv OLLAMA_ORIGINS <span class="origin">https://brunoruetsche.github.io</span>
+brew services restart ollama</code></pre>
+        <p>Nach einem Neustart des Mac ist die Einstellung weg: Gib beide Zeilen erneut ein.</p>
+      </details>
+      <details>
+        <summary>Windows</summary>
+        <pre><code>setx OLLAMA_ORIGINS "<span class="origin">https://brunoruetsche.github.io</span>"</code></pre>
+        <p>Beende danach Ollama (Rechtsklick auf das Lama-Symbol in der Taskleiste → <em>Quit Ollama</em>) und starte es über das Startmenü neu. Diese Einstellung bleibt dauerhaft.</p>
+      </details>
+      <details>
+        <summary>Linux (Ollama als Systemdienst)</summary>
+        <pre><code>sudo systemctl edit ollama.service</code></pre>
+        <p>Füge diese zwei Zeilen ein, speichere und schliesse den Editor:</p>
+        <pre><code>[Service]
+Environment="OLLAMA_ORIGINS=<span class="origin">https://brunoruetsche.github.io</span>"</code></pre>
+        <pre><code>sudo systemctl daemon-reload
+sudo systemctl restart ollama</code></pre>
+      </details>
+      <details>
+        <summary>Schnelltest auf jedem Computer (Terminal bleibt offen)</summary>
+        <p>Beende zuerst Ollama und gib dann die Zeile für dein System ein. Ollama läuft, solange das Fenster offen bleibt.</p>
+        <h3>Mac, Linux</h3>
+        <pre><code>OLLAMA_ORIGINS=<span class="origin">https://brunoruetsche.github.io</span> ollama serve</code></pre>
+        <h3>Windows (PowerShell)</h3>
+        <pre><code>$env:OLLAMA_ORIGINS="<span class="origin">https://brunoruetsche.github.io</span>"; ollama serve</code></pre>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">4</span>In ConceptMappR verbinden</h2>
+      <ol>
+        <li>Öffne ConceptMappR und wähle den Tab <strong>Assistent</strong>.</li>
+        <li>Fragt dein Browser, ob die Website auf Apps oder Geräte in deinem lokalen Netzwerk zugreifen darf, wähle <strong>Zulassen</strong>.</li>
+        <li>Der Punkt neben dem Modell wird <strong>grün</strong>. Bleibt er rot, klicke auf <strong>⟳</strong>, um erneut zu prüfen.</li>
+      </ol>
+      <p class="note">Funktioniert in Chrome, Edge und Firefox. Safari blockiert die Verbindung möglicherweise; verwende dann einen der anderen Browser.</p>
+    </div>
+
+    <h2>Probleme lösen</h2>
+    <ul>
+      <li><strong>Läuft Ollama?</strong> Öffne <a href="http://localhost:11434" target="_blank" rel="noopener">http://localhost:11434</a>. Dort sollte «Ollama is running» stehen.</li>
+      <li><strong>«Kein Sprachmodell gefunden»:</strong> Die Website ist noch nicht erlaubt (Schritt 3), oder Ollama wurde danach nicht neu gestartet.</li>
+      <li><strong>«Verbunden, aber keine Modelle installiert»:</strong> Lade ein Modell herunter (Schritt 2).</li>
+      <li><strong>Sehr langsame Antworten:</strong> Verwende ein kleineres Modell und lass «Modell zuerst nachdenken lassen» ausgeschaltet.</li>
+    </ul>
+    <a class="back" href="./">← Zurück zu ConceptMappR</a>
+  </section>
+</main>
+<script>
+  // Language: #de / #en, else the app's choice, else the browser language.
+  const pick = () => {
+    const h = location.hash.slice(1);
+    if (h === 'de' || h === 'en') return h;
+    try { const s = localStorage.getItem('conceptmappr:lang'); if (s === 'de' || s === 'en') return s; } catch {}
+    return navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en';
+  };
+  const apply = () => {
+    const l = pick();
+    document.documentElement.dataset.lang = l;
+    document.documentElement.lang = l;
+    document.querySelectorAll('[data-set]').forEach((a) => a.classList.toggle('active', a.dataset.set === l));
+  };
+  addEventListener('hashchange', apply);
+  apply();
+  // Commands show the address this page is served from.
+  if (location.protocol.startsWith('http')) document.querySelectorAll('.origin').forEach((e) => (e.textContent = location.origin));
+  // Copy buttons on code blocks.
+  document.querySelectorAll('pre').forEach((pre) => {
+    const b = document.createElement('button');
+    b.className = 'copy';
+    b.type = 'button';
+    b.textContent = document.documentElement.lang === 'de' ? 'Kopieren' : 'Copy';
+    b.onclick = async () => {
+      const text = pre.querySelector('code').innerText.trim();
+      await navigator.clipboard.writeText(text);
+      b.textContent = '✓';
+      setTimeout(() => (b.textContent = document.documentElement.lang === 'de' ? 'Kopieren' : 'Copy'), 1500);
+    };
+    pre.appendChild(b);
+  });
+</script>
+</body>
+</html>

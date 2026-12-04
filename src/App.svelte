@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { SvelteFlowProvider } from '@xyflow/svelte';
   import { app, type Panel } from './lib/state.svelte';
   import type { LayoutKind } from './lib/layout';
@@ -13,6 +13,10 @@
   import Login from './lib/Login.svelte';
   import Logo from './lib/ui/Logo.svelte';
   import { LANGS, lang, setLang, t, tn } from './lib/i18n.svelte';
+  import { decodeShared, sharedCodeInUrl } from './lib/share';
+  import SendDialog from './lib/SendDialog.svelte';
+  import AddMapsDialog from './lib/AddMapsDialog.svelte';
+  import AggregateDialog from './lib/AggregateDialog.svelte';
 
   let canvas = $state<ReturnType<typeof Canvas>>();
   let menu = $state<null | 'layout' | 'view' | 'export' | 'user'>(null);
@@ -53,6 +57,39 @@
     document.documentElement.dataset.palette = palette;
     try { localStorage.setItem('conceptmappr:palette', palette); } catch { /* ignore */ }
   });
+
+  // Opened with a shared map (#map=…): read it, clear the address, offer it once a profile is open.
+  // Also when a link is opened in a tab where the app is already running (only the #… part changes).
+  async function readSharedLink() {
+    const code = sharedCodeInUrl();
+    if (!code) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    try {
+      app.pendingShare = await decodeShared(code);
+    } catch {
+      app.notify(t('This link does not contain a readable map. Ask the sender to copy the whole link again.'), true);
+    }
+  }
+  onMount(readSharedLink);
+  $effect(() => {
+    if (app.pendingShare && app.user && !app.loading) untrack(() => (app.dialog = 'add'));
+  });
+
+  // Map files dragged onto the app open the "Add maps" dialog.
+  let fileDrag = $state(false);
+  const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
+  function ondragover(e: DragEvent) {
+    if (!app.user || app.loading || !hasFiles(e)) return;
+    e.preventDefault();
+    fileDrag = app.dialog !== 'add';
+  }
+  function ondrop(e: DragEvent) {
+    fileDrag = false;
+    if (!app.user || !hasFiles(e)) return;
+    e.preventDefault();
+    app.pendingFiles = Array.from(e.dataTransfer!.files);
+    app.dialog = 'add';
+  }
 
   const DAY = 86_400_000;
   const backupAge = $derived(app.user?.lastBackup ? Math.floor((Date.now() - app.user.lastBackup) / DAY) : null);
@@ -103,7 +140,7 @@
   }
 </script>
 
-<svelte:window {onkeydown} {onbeforeunload} {onunhandledrejection} />
+<svelte:window {onkeydown} {onbeforeunload} {onunhandledrejection} onhashchange={readSharedLink} {ondragover} {ondrop} ondragleave={(e) => { if (!e.relatedTarget) fileDrag = false; }} />
 
 {#if !app.user}
   <Login />
@@ -133,10 +170,29 @@
       <div class="menu-wrap">
         <button class="btn" onclick={() => (menu = menu === 'layout' ? null : 'layout')}>{t('Layout')} ▾</button>
         {#if menu === 'layout'}
-          <div class="menu" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
+          <div class="menu layout-menu" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
+            <button
+              class="menu-check"
+              role="menuitemradio"
+              aria-checked={app.showingManualLayout}
+              title={app.hasManualLayout ? t('Bring back your own arrangement') : t('Drag concepts to arrange them yourself')}
+              onclick={() => { menu = null; if (!app.showingManualLayout) app.restoreManualLayout(); }}
+            >
+              <span class="check-mark">{app.showingManualLayout ? '✓' : ''}</span>
+              <span><span class="menu-label">{t('Manual')}</span><span class="menu-hint">{t('Your own arrangement')}</span></span>
+            </button>
+            <span class="menu-group">{t('Automatic')}</span>
             {#each layouts as [kind, label] (kind)}
-              <button onclick={() => { menu = null; app.autoLayout(kind); }}>{label}</button>
+              <button class="menu-check" role="menuitemradio" aria-checked={app.layoutMode === kind} onclick={() => { menu = null; app.autoLayout(kind); }}>
+                <span class="check-mark">{app.layoutMode === kind ? '✓' : ''}</span><span>{label}</span>
+              </button>
             {/each}
+            {#if !app.showingManualLayout}
+              <hr />
+              <button title={t('Use this arrangement as your manual layout, e.g. after adjusting an automatic one')} onclick={() => { menu = null; app.keepAsManualLayout(); }}>
+                <span class="menu-label">{t('Keep as manual layout')}</span>
+              </button>
+            {/if}
           </div>
         {/if}
       </div>
@@ -167,15 +223,23 @@
         <button class="btn" onclick={() => (menu = menu === 'export' ? null : 'export')}>{t('Export')} ▾</button>
         {#if menu === 'export'}
           <div class="menu right export-menu" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
+            <button onclick={() => { menu = null; app.dialog = 'send'; }}>
+              <span class="menu-label">{t('Send map…')}</span><span class="menu-hint">{t('As a link, e.g. to your teacher')}</span>
+            </button>
+            <hr />
             <div class="menu-info"><strong>{t('Export this map')}</strong>{t('Save the open map as a file, to use elsewhere or send to someone.')}</div>
             <span class="menu-group">{t('Picture')}</span>
             <button onclick={() => { menu = null; app.exportAs('png'); }}>{t('Image (PNG)')}</button>
             <button onclick={() => { menu = null; app.exportAs('svg'); }}>{t('Vector image (SVG)')}</button>
             <span class="menu-group">{t('Data')}</span>
             <button onclick={() => { menu = null; app.exportAs('json'); }}>
-              <span class="menu-label">{t('ConceptMappR map (JSON)')}</span><span class="menu-hint">{t('Open again with Import…')}</span>
+              <span class="menu-label">{t('ConceptMappR map (JSON)')}</span><span class="menu-hint">{t('Open again with + New map → From files or links…')}</span>
             </button>
             <button onclick={() => { menu = null; app.exportAs('cxl'); }}>CmapTools (CXL)</button>
+            <button onclick={() => { menu = null; app.exportAs('xlsx'); }}>
+              <span class="menu-label">{t('Analysis (Excel)')}</span><span class="menu-hint">{t('Measures, concepts, links, comparison and aggregation in one file')}</span>
+            </button>
+            <button onclick={() => { menu = null; app.exportAs('xlsx-edges'); }}>{t('Edge list (Excel)')}</button>
             <button onclick={() => { menu = null; app.exportAs('csv'); }}>{t('Edge list (CSV)')}</button>
             <hr />
             <button class="menu-aside" onclick={() => { menu = 'user'; }}>
@@ -245,5 +309,10 @@
     <button class="btn small" onclick={() => app.exportAs('json')} title={t('Keep a copy of this map as a file')}>{t('Download map')}</button>
   </div>
 {/if}
+
+{#if app.user && app.dialog === 'send' && app.current}<SendDialog onclose={() => (app.dialog = null)} />{/if}
+{#if app.user && app.dialog === 'add'}<AddMapsDialog onclose={() => (app.dialog = null)} />{/if}
+{#if fileDrag}<div class="drop-overlay"><div>{t('Drop map files to add them')}</div></div>{/if}
+{#if app.user && app.dialog === 'aggregate'}<AggregateDialog onclose={() => (app.dialog = null)} />{/if}
 
 {#if app.toast}<div class="toast" class:error={app.toast.error} role={app.toast.error ? 'alert' : 'status'}>{app.toast.msg}</div>{/if}

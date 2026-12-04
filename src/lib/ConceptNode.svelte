@@ -64,7 +64,8 @@
     </div>
   {/if}
 
-  {#if overlay?.badge}<span class="badge">{overlay.badge}</span>{/if}
+  {#if overlay?.badge}<span class="badge">{overlay.badge}</span>
+  {:else if typeof data.count === 'number'}<span class="agg-count" title={`${t('In {k} of {n} maps', { k: data.count, n: data.total as number })}: ${app.sourcesOf(data.sources).map((s) => s.name).join(', ')}` + (Array.isArray(data.variants) ? `\n${t('Also written as: {labels}', { labels: data.variants.join(', ') })}` : '')}>{data.count}/{data.total}</span>{/if}
 
   {#if proposal}
     <div class="relabel-chip nodrag" title={proposal.rationale}>

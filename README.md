@@ -28,7 +28,7 @@ OLLAMA_ORIGINS=https://brunoruetsche.github.io ollama serve
 # with the Ollama Mac app instead: launchctl setenv OLLAMA_ORIGINS https://brunoruetsche.github.io, then restart the app
 ```
 
-Without it, the assistant and LLM matching show how to set this up; everything else works.
+Without it, the assistant and LLM matching show how to set this up and link to a step-by-step guide for Mac, Windows and Linux (`public/assistant-setup.html`, English and German, published at `…/ConceptMappR/assistant-setup.html`); everything else works.
 
 ### Languages
 
@@ -58,14 +58,18 @@ Everything stays in the browser of the device it was created on. Profiles and ma
 | Languages | English and German, switchable on the profile screen and in the profile menu |
 | Profiles | Create a profile or pick an existing one; each profile has its own maps (separate IndexedDB database). No passwords. Backup and restore of whole profiles |
 | Drawing | Double-click to add a concept; drag from a dot to link; drop on empty space to create a new linked concept; edit text in place; 5 shapes; 8 color themes plus custom colors; font size 10–48 px; resizable nodes; images (image only or with label); undo/redo; copy, paste, duplicate; snap to grid; minimap |
-| Layout | Organic, top-down (ELK) and grid layouts; four canvas styles including a dark "night" canvas for projectors |
+| Layout | Organic, top-down (ELK) and grid layouts; your own arrangement is kept as the "Manual" layout and can be brought back; four canvas styles including a dark "night" canvas for projectors |
 | Analyze | Degree, betweenness, closeness, density, diameter and mean distance, updated live and shown on the canvas |
 | Compare | Compare with a reference map or with a saved version of the same map. Matching: exact, allow typos (1–5; swapped letters count as one typo) or LLM (synonyms and paraphrases, for concepts and propositions). "Ignore case" works with every mode. Options for linking phrases and direction. Shows coverage scores; concepts are colored shared / similar / only in my map; missing elements appear as dashed suggestions that update with the settings |
 | Assistant | Map review, discussion of a selected concept or link, chat; structured suggestions shown as dashed elements; "Coach me" (guiding questions) or "Direct feedback" |
+| Sharing | "Send map…" makes a link that carries the map itself (compressed, after `#map=`, so it never reaches the web server): copy it, send it by e-mail, or download the file. The recipient opens the link or pastes it under "+ New map → From files or links…"; received maps show who sent them |
+| Groups | Maps can be put into groups (e.g. a class): create groups, drag maps onto them, add new maps, files or links directly into a group, aggregate a group in one step |
+| Adding many maps | "+ New map → From files or links…": paste any text with links (e-mails, a forum thread) and every link is found; choose or drop many files (also onto the app or a group). Everything is listed with the students' names, duplicates are recognized. Exported map files carry the author's name |
+| Aggregation | Combine several maps (e.g. a class) into one, as in the original app: concepts pooled by label (exact, allowing typos, or with a language model that also merges synonyms; merged labels are listed), links by their two concepts (optionally also phrase and direction). Size and line width show how many maps contain each element, and which maps (names on hover and in the Properties panel, click to open); a slider shows only what at least k maps share. The result is a normal map: analyze it, compare it with an expert map, export it |
 | Versions | Save versions; restore one in place, open it as a new map, compare with it, or replay the changes as an animation through one or several versions up to now |
 | Storage | Autosave with visible save state, map library, duplicate, delete |
 | Import | CSV/TSV/TXT (same format as the R app), CmapTools CXL, JSON |
-| Export | PNG, SVG (exactly what is on screen), JSON, CXL, CSV |
+| Export | PNG, SVG (exactly what is on screen), JSON, CXL, CSV; **Analysis (Excel)**: one workbook with the overview measures, concepts (centrality), links, and, when present, the comparison with a reference map (status per concept and link, missing elements, scores) and the aggregation (all concepts and links with counts, source maps and merged labels; measures of each source map); edge list as Excel in the format of the original app |
 
 ## Structure
 
@@ -97,6 +101,6 @@ In dev mode the state is available as `window.app` for automated browser tests.
 
 ## Not there yet
 
-- Aggregating many maps (class view) and the xlsx import/export of the R app
-- Translations (`legacy/shiny-app/language/en.json` of the R app)
+- Excel import (the original app's edge-list format)
+- More languages (English and German so far; e.g. French and Italian)
 - Real-time collaboration

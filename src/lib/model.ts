@@ -35,6 +35,23 @@ export type LinkData = {
 export type ConceptNode = Node<ConceptData, 'concept'>;
 export type LinkEdge = Edge<LinkData, 'link'>;
 
+/**
+ * Arrangements of a map: the user's own ("manual") positions, kept when an
+ * automatic layout is applied, and a fingerprint of the last automatic layout
+ * (to tell whether the current positions are still exactly that layout).
+ */
+export type MapLayouts = {
+  manual?: Record<string, { x: number; y: number }>;
+  auto?: { kind: string; key: string };
+};
+
+/** Fingerprint of concept positions (rounded, order-independent). */
+export const positionsKey = (nodes: { id: string; position: { x: number; y: number } }[]) =>
+  nodes
+    .map((n) => `${n.id}:${Math.round(n.position.x)},${Math.round(n.position.y)}`)
+    .sort()
+    .join('|');
+
 /** Serialized map — the file format (".cmap.json") and what is stored. */
 export type ConceptMap = {
   format: 'conceptmappr';
@@ -52,6 +69,15 @@ export type ConceptMap = {
     data: ConceptData;
   }[];
   edges: { id: string; source: string; target: string; data: LinkData }[];
+  layouts?: MapLayouts;
+  /** Set on maps built by aggregating others (see aggregate.ts). */
+  aggregate?: import('./aggregate').AggregateInfo;
+  /** Name of the person who sent this map (see share.ts). */
+  receivedFrom?: string;
+  /** Group in the map library, e.g. a class. */
+  group?: string;
+  /** Who made the map; written into exported files, read when importing them. */
+  author?: string;
 };
 
 export const DEFAULT_NODE: ConceptData = {

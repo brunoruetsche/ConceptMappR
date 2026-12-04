@@ -1,0 +1,191 @@
+{
+  "format": "conceptmappr",
+  "version": 1,
+  "id": "map-mx8u3j321le7lx",
+  "title": "Climate — Luca",
+  "focusQuestion": "How do human activities affect the climate?",
+  "createdAt": 1796379709790,
+  "updatedAt": 1796379709790,
+  "nodes": [
+    {
+      "id": "n-mx8u3j321n4r5i",
+      "position": {
+        "x": 50,
+        "y": 422.90681962975236
+      },
+      "data": {
+        "label": "Human activities",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j321onbsc",
+      "position": {
+        "x": 248.50609299787993,
+        "y": 270.80567236312424
+      },
+      "data": {
+        "label": "CO2 emissions",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j321qdvey",
+      "position": {
+        "x": 153.8928171832195,
+        "y": 50
+      },
+      "data": {
+        "label": "Deforestation",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j331s8vhh",
+      "position": {
+        "x": 464.3883445982325,
+        "y": 324.2638947192113
+      },
+      "data": {
+        "label": "Greenhouse effect",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j331ufi7k",
+      "position": {
+        "x": 702.7545327907123,
+        "y": 397.7091345190838
+      },
+      "data": {
+        "label": "Global warming",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j331wp54z",
+      "position": {
+        "x": 917.3578580909331,
+        "y": 256.82210771551445
+      },
+      "data": {
+        "label": "Heatwaves",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j331ypvuv",
+      "position": {
+        "x": 805.0663446984354,
+        "y": 623.8204581306245
+      },
+      "data": {
+        "label": "Sea level",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-mx8u3j321mysu5",
+      "source": "n-mx8u3j321n4r5i",
+      "target": "n-mx8u3j321onbsc",
+      "data": {
+        "label": "cause",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j321pdco1",
+      "source": "n-mx8u3j321qdvey",
+      "target": "n-mx8u3j321onbsc",
+      "data": {
+        "label": "increases",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j321r5kwu",
+      "source": "n-mx8u3j321onbsc",
+      "target": "n-mx8u3j331s8vhh",
+      "data": {
+        "label": "strengthen",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j331tbxau",
+      "source": "n-mx8u3j331s8vhh",
+      "target": "n-mx8u3j331ufi7k",
+      "data": {
+        "label": "causes",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j331vtrwl",
+      "source": "n-mx8u3j331ufi7k",
+      "target": "n-mx8u3j331wp54z",
+      "data": {
+        "label": "causes",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j331x43zq",
+      "source": "n-mx8u3j331ufi7k",
+      "target": "n-mx8u3j331ypvuv",
+      "data": {
+        "label": "raises",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    }
+  ],
+  "author": "Luca"
+}

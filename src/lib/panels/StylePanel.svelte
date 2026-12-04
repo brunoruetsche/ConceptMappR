@@ -22,7 +22,23 @@
   const setNode = (patch: Partial<ConceptData>) => app.updateNodes(nodeIds, patch);
   const setEdge = (patch: Partial<LinkData>) => app.updateEdges(edgeIds, patch);
   const hasImage = $derived(nd.some((d) => d.image));
+  const agg = $derived(app.meta?.aggregate);
 </script>
+
+{#snippet sources(d: Record<string, unknown>)}
+  <div class="agg-in">
+    <span class="hint">{t('In {k} of {n} maps', { k: d.count as number, n: d.total as number })}:</span>
+    <span class="agg-in-list">
+      {#each app.sourcesOf(d.sources) as s, i (i)}
+        {#if s.id}
+          <button class="chip small" title={t('Open this map')} onclick={() => app.open(s.id!)}>{s.name}</button>
+        {:else}
+          <span class="chip small static">{s.name}</span>
+        {/if}
+      {/each}
+    </span>
+  </div>
+{/snippet}
 
 {#snippet shapeIcon(shape: Shape)}
   <svg width="26" height="18" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="1.6">
@@ -39,6 +55,10 @@
     <Section title={tn(nd.length, 'Concept', '{n} concepts')}>
       {#if nd.length === 1}
         <textarea class="field" rows="2" placeholder={t('Label')} value={nd[0].label} oninput={(e) => setNode({ label: e.currentTarget.value })}></textarea>
+        {#if typeof nd[0].count === 'number'}
+          {@render sources(nd[0])}
+          {#if Array.isArray(nd[0].variants)}<p class="hint">{t('Also written as: {labels}', { labels: (nd[0].variants as string[]).join(', ') })}</p>{/if}
+        {/if}
       {/if}
     </Section>
     <Section title={t('Shape')}>
@@ -89,6 +109,7 @@
     <Section title={tn(ed.length, 'Proposition', '{n} links')}>
       {#if ed.length === 1}
         <input class="field" placeholder={t('Linking phrase')} value={ed[0].label} oninput={(e) => setEdge({ label: e.currentTarget.value })} />
+        {#if typeof ed[0].count === 'number'}{@render sources(ed[0])}{/if}
       {/if}
     </Section>
     <Section title={t('Direction')}>
@@ -108,6 +129,43 @@
       <input type="range" min="10" max="32" value={common(ed, 'fontSize') ?? 12} oninput={(e) => setEdge({ fontSize: +e.currentTarget.value })} />
     </Section>
   {:else if app.meta}
+    {#if agg}
+      {@const total = agg.maps.length}
+      <Section title={t('Aggregated map')}>
+        {#snippet info()}
+          <p>{t('This map combines several maps. Bigger concepts and thicker links occur in more of them; the number on a concept says in how many.')}</p>
+          <p>{t('The slider hides what only few maps contain. Changing it rebuilds the map from the source maps: positions are kept, other edits are replaced.')}</p>
+        {/snippet}
+        <label class="inline" for="agg-min">
+          <span class="grow">{t('Shown: found in at least')}</span>
+          <b class="num">{agg.minCount}/{total}</b>
+        </label>
+        <input id="agg-min" type="range" min="1" max={total} value={agg.minCount} oninput={(e) => app.setAggregateMin(+e.currentTarget.value)} />
+        <p class="hint">
+          {tn(app.concepts.length, '{n} concept', '{n} concepts')}, {tn(app.links.length, '{n} link', '{n} links')}
+          · {t('of {c} concepts and {l} links in total', { c: agg.nodes.length, l: agg.edges.length })}
+        </p>
+        {@const merged = agg.nodes.filter((n) => n.variants?.length)}
+        {#if merged.length}
+          <details class="agg-sources">
+            <summary>{tn(merged.length, 'Merged labels ({n} concept)', 'Merged labels ({n} concepts)')}</summary>
+            <ul>
+              {#each merged as n (n.id)}
+                <li><b>{n.label}</b> <span class="muted">← {n.variants!.join(', ')}</span></li>
+              {/each}
+            </ul>
+          </details>
+        {/if}
+        <details class="agg-sources">
+          <summary>{tn(total, 'Built from {n} map', 'Built from {n} maps')}</summary>
+          <ul>
+            {#each agg.maps as m, i (i)}
+              <li>{m.title}{#if m.from} <span class="muted">· {m.from}</span>{/if}</li>
+            {/each}
+          </ul>
+        </details>
+      </Section>
+    {/if}
     <Section title={t('Map')}>
       {#snippet info()}
         <p>{@html t('The <b>focus question</b> is the question the map answers. It keeps the map on topic, and the assistant uses it as context for its feedback.')}</p>

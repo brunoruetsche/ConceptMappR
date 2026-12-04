@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import { aggregateMaps, aggregateView, defaultMinCount, DEFAULT_AGGREGATE, type AggregateInfo } from '../aggregate';
+import { emptyMap, makeEdge, makeNode, type ConceptMap, type Direction } from '../model';
+import { decodeShared, encodeMap, findSharedCodes } from '../share';
+import { removeOverlaps } from '../layout';
+
+/** A map from propositions like ['Sun', 'heats', 'Earth', 'forward']. */
+function map(props: [string, string, string, Direction?][], extra: string[] = []): ConceptMap {
+  const m = emptyMap('t');
+  const id = new Map<string, string>();
+  const node = (label: string) => {
+    if (!id.has(label)) {
+      const n = makeNode(label, { x: 0, y: 0 });
+      id.set(label, n.id);
+      m.nodes.push({ id: n.id, position: n.position, data: n.data });
+    }
+    return id.get(label)!;
+  };
+  for (const [a, l, b, d] of props) {
+    const e = makeEdge(node(a), node(b), { label: l, direction: d ?? 'forward' });
+    m.edges.push({ id: e.id, source: e.source, target: e.target, data: e.data! });
+  }
+  extra.forEach(node);
+  return m;
+}
+
+const count = (r: ReturnType<typeof aggregateMaps>, label: string) => r.nodes.find((n) => n.label === label)?.count;
+const link = (r: ReturnType<typeof aggregateMaps>, a: string, b: string) => {
+  const ia = r.nodes.find((n) => n.label === a)!.id;
+  const ib = r.nodes.find((n) => n.label === b)!.id;
+  return r.edges.find((e) => (e.source === ia && e.target === ib) || (e.source === ib && e.target === ia));
+};
+
+describe('aggregateMaps', () => {
+  const maps = [
+    map([['Sun', 'heats', 'Earth'], ['Earth', 'has', 'Water']]),
+    map([['sun', 'warms', 'Earth'], ['Water', 'evaporates to', 'Clouds']]),
+    map([['Earth', 'is heated by', 'Sun'], ['Clouds', 'bring', 'Rain']], ['Moon']),
+  ];
+
+  it('counts concepts per map, ignoring case by default', () => {
+    const r = aggregateMaps(maps, DEFAULT_AGGREGATE);
+    expect(count(r, 'Sun')).toBe(3);
+    expect(count(r, 'Earth')).toBe(3);
+    expect(count(r, 'Water')).toBe(2);
+    expect(count(r, 'Moon')).toBe(1);
+    expect(r.nodes).toHaveLength(6);
+  });
+
+  it('pools links by their two concepts; direction is kept only when all maps agree', () => {
+    const r = aggregateMaps(maps, DEFAULT_AGGREGATE);
+    const e = link(r, 'Sun', 'Earth')!;
+    expect(e.count).toBe(3);
+    expect(e.direction).toBe('none'); // the third map points the other way
+    expect(['heats', 'warms', 'is heated by']).toContain(e.label);
+
+    const agree = aggregateMaps([map([['Sun', 'heats', 'Earth']]), map([['Earth', 'heated by', 'Sun', 'none']]), map([['Sun', 'warms', 'Earth']])], DEFAULT_AGGREGATE);
+    expect(link(agree, 'Sun', 'Earth')!.direction).toBe('none'); // one map has no direction
+    const same = aggregateMaps([map([['Earth', 'orbits', 'Sun']]), map([['Earth', 'circles', 'Sun']])], DEFAULT_AGGREGATE);
+    const s2 = link(same, 'Sun', 'Earth')!;
+    expect(s2.direction).toBe('forward');
+    expect(same.nodes.find((n) => n.id === s2.source)!.label).toBe('Earth');
+  });
+
+  it('prefers the capitalized spelling on ties', () => {
+    const r = aggregateMaps([map([['agriculture', 'emits', 'methane']]), map([['Agriculture', 'emits', 'Methane']])], DEFAULT_AGGREGATE);
+    expect(r.nodes.map((n) => n.label).sort()).toEqual(['Agriculture', 'Methane']);
+  });
+
+  it('can require matching linking phrases', () => {
+    const r = aggregateMaps(maps, { ...DEFAULT_AGGREGATE, edgeLabels: true });
+    expect(r.edges.filter((e) => e.count === 1)).toHaveLength(r.edges.length);
+  });
+
+  it('can merge labels within the allowed typos', () => {
+    const typo = [map([['Photosynthesis', 'needs', 'Light']]), map([['Photosynthsis', 'needs', 'Light']])];
+    expect(aggregateMaps(typo, DEFAULT_AGGREGATE).nodes).toHaveLength(3);
+    expect(aggregateMaps(typo, { ...DEFAULT_AGGREGATE, matching: 'typos', typos: 1 }).nodes).toHaveLength(2);
+    expect(aggregateMaps(typo, { ...DEFAULT_AGGREGATE, matching: 'typos' }).nodes.find((n) => n.label.startsWith('Photo'))!.variants).toHaveLength(1);
+  });
+
+  it('merges the groups a language model found', () => {
+    const syn = [map([['Global warming', 'raises', 'Sea level']]), map([['Climate change', 'raises', 'Sea level']])];
+    const r = aggregateMaps(syn, { ...DEFAULT_AGGREGATE, matching: 'llm' }, new Map([['climate change', 'global warming'], ['global warming', 'global warming']]));
+    expect(r.nodes).toHaveLength(2);
+    expect(link(r, r.nodes[0].label, 'Sea level')!.count).toBe(2);
+    expect(r.nodes[0].variants).toEqual(['Climate change']);
+  });
+
+  it('shows links found in at least minCount maps, with their concepts', () => {
+    const r = aggregateMaps(maps, DEFAULT_AGGREGATE);
+    const info: AggregateInfo = { maps: maps.map(() => ({ title: 't' })), options: DEFAULT_AGGREGATE, minCount: 2, ...r };
+    const view = aggregateView(info);
+    expect(view.edges).toHaveLength(1); // Sun — Earth
+    expect(view.nodes.map((n) => n.data.label).sort()).toEqual(['Clouds', 'Earth', 'Sun', 'Water']); // Water and Clouds are in 2 maps
+    expect(view.edges[0].data.width).toBeGreaterThan(view.nodes.length > 0 ? 1.5 : 0);
+  });
+
+  it('defaults to all links when there are few', () => {
+    expect(defaultMinCount(aggregateMaps(maps, DEFAULT_AGGREGATE).edges, 3)).toBe(1);
+  });
+});
+
+describe('sharing maps as links', () => {
+  it('round-trips a map through a code and a full link', async () => {
+    const m = maps0();
+    const code = await encodeMap(m, 'Lea');
+    expect(code).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect((await decodeShared(code)).map.nodes).toHaveLength(m.nodes.length);
+    const shared = await decodeShared(`https://example.org/ConceptMappR/#map=${code}`);
+    expect(shared.from).toBe('Lea');
+    expect(shared.map.title).toBe(m.title);
+  });
+
+  it('finds all links in a pasted text', async () => {
+    const a = await encodeMap(maps0(), 'Mia');
+    const b = await encodeMap(map([['Moon', 'orbits', 'Earth']]), 'Noah');
+    const text = `Hi, here is my map: https://x.org/ConceptMappR/#map=${a}\n\nMia\n> https://x.org/ConceptMappR/#map=${b}. Thanks! (again: https://x.org/#map=${a})`;
+    const codes = findSharedCodes(text);
+    expect(codes).toEqual([a, b]);
+    expect((await decodeShared(codes[1])).from).toBe('Noah');
+  });
+
+  it('rejects text that is not a shared map', async () => {
+    await expect(decodeShared('hello')).rejects.toThrow();
+  });
+});
+
+function maps0() {
+  return map([['Sun', 'heats', 'Earth']]);
+}
+
+describe('removeOverlaps', () => {
+  it('pushes stacked boxes apart until none overlap', () => {
+    const nodes = Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, w: 150, h: 44 }));
+    const pos = new Map(nodes.map((n, i) => [n.id, { x: (i % 3) * 20, y: (i % 4) * 10 }]));
+    removeOverlaps(nodes, pos);
+    for (const a of nodes)
+      for (const b of nodes) {
+        if (a === b) continue;
+        const pa = pos.get(a.id)!;
+        const pb = pos.get(b.id)!;
+        const overlap = pa.x < pb.x + b.w && pb.x < pa.x + a.w && pa.y < pb.y + b.h && pb.y < pa.y + a.h;
+        expect(overlap).toBe(false);
+      }
+  });
+});

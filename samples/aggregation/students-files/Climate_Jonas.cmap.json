@@ -1,0 +1,191 @@
+{
+  "format": "conceptmappr",
+  "version": 1,
+  "id": "map-mx8u3j1mt1mg2",
+  "title": "Climate — Jonas",
+  "focusQuestion": "How do human activities affect the climate?",
+  "createdAt": 1796379709738,
+  "updatedAt": 1796379709738,
+  "nodes": [
+    {
+      "id": "n-mx8u3j1mv7l2e",
+      "position": {
+        "x": 117.33342010636451,
+        "y": 50.000000000000014
+      },
+      "data": {
+        "label": "Human activities",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j1mwdg5l",
+      "position": {
+        "x": 205.50406082583936,
+        "y": 260.77761939829037
+      },
+      "data": {
+        "label": "Fossil fuels",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j1my6tdl",
+      "position": {
+        "x": 254.72539756675815,
+        "y": 484.951560592888
+      },
+      "data": {
+        "label": "CO2",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j1m10hz6s",
+      "position": {
+        "x": 235.64871754737817,
+        "y": 722.8023348240675
+      },
+      "data": {
+        "label": "Global warning",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j1m12wz1j",
+      "position": {
+        "x": 460.47891262768917,
+        "y": 852.8363274754283
+      },
+      "data": {
+        "label": "Glaciers",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j1m148vcf",
+      "position": {
+        "x": 639.7330752533759,
+        "y": 996.3485590408773
+      },
+      "data": {
+        "label": "Rivers",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j1m165djz",
+      "position": {
+        "x": 50,
+        "y": 852.9179154386894
+      },
+      "data": {
+        "label": "Sea level",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-mx8u3j1mu1xme",
+      "source": "n-mx8u3j1mv7l2e",
+      "target": "n-mx8u3j1mwdg5l",
+      "data": {
+        "label": "burn",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j1mx9pgy",
+      "source": "n-mx8u3j1mwdg5l",
+      "target": "n-mx8u3j1my6tdl",
+      "data": {
+        "label": "release",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j1mzaznr",
+      "source": "n-mx8u3j1my6tdl",
+      "target": "n-mx8u3j1m10hz6s",
+      "data": {
+        "label": "causes",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j1m11tj0n",
+      "source": "n-mx8u3j1m10hz6s",
+      "target": "n-mx8u3j1m12wz1j",
+      "data": {
+        "label": "melts",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j1m13zi7z",
+      "source": "n-mx8u3j1m12wz1j",
+      "target": "n-mx8u3j1m148vcf",
+      "data": {
+        "label": "feed",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j1m15flhx",
+      "source": "n-mx8u3j1m10hz6s",
+      "target": "n-mx8u3j1m165djz",
+      "data": {
+        "label": "raises",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    }
+  ],
+  "author": "Jonas"
+}

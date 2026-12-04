@@ -1,0 +1,206 @@
+{
+  "format": "conceptmappr",
+  "version": 1,
+  "id": "map-mx8u3iyv018gc",
+  "title": "Climate — Elias",
+  "focusQuestion": "How do human activities affect the climate?",
+  "createdAt": 1796379709639,
+  "updatedAt": 1796379709639,
+  "nodes": [
+    {
+      "id": "n-mx8u3iyv2nsql",
+      "position": {
+        "x": 50,
+        "y": 50
+      },
+      "data": {
+        "label": "human activities",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3iyv3578s",
+      "position": {
+        "x": 236.07619570548582,
+        "y": 174.48246965392957
+      },
+      "data": {
+        "label": "greenhouse gases",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3iyv5jkqn",
+      "position": {
+        "x": 422.2063425980624,
+        "y": 327.400904769778
+      },
+      "data": {
+        "label": "global warming",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3iyv7uhe8",
+      "position": {
+        "x": 649.1388907988402,
+        "y": 257.16425441228444
+      },
+      "data": {
+        "label": "sea level rise",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3iyv9hq3u",
+      "position": {
+        "x": 390.6409421302429,
+        "y": 563.5130327464199
+      },
+      "data": {
+        "label": "extreme weather",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3iyvb9kaj",
+      "position": {
+        "x": 329.08531646388565,
+        "y": 687.5130327464199
+      },
+      "data": {
+        "label": "agriculture",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3iyvcku82",
+      "position": {
+        "x": 206.49652220713955,
+        "y": 858.4123747587367
+      },
+      "data": {
+        "label": "methane",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3iyvevtsq",
+      "position": {
+        "x": 50,
+        "y": 1037.0239330522336
+      },
+      "data": {
+        "label": "greenhouse gas",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-mx8u3iyv1m5ay",
+      "source": "n-mx8u3iyv2nsql",
+      "target": "n-mx8u3iyv3578s",
+      "data": {
+        "label": "produce",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3iyv41svh",
+      "source": "n-mx8u3iyv3578s",
+      "target": "n-mx8u3iyv5jkqn",
+      "data": {
+        "label": "cause",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3iyv6l7cd",
+      "source": "n-mx8u3iyv5jkqn",
+      "target": "n-mx8u3iyv7uhe8",
+      "data": {
+        "label": "causes",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3iyv8zdwv",
+      "source": "n-mx8u3iyv5jkqn",
+      "target": "n-mx8u3iyv9hq3u",
+      "data": {
+        "label": "causes",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3iyvagnj5",
+      "source": "n-mx8u3iyvb9kaj",
+      "target": "n-mx8u3iyvcku82",
+      "data": {
+        "label": "emits",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3iyvdvq08",
+      "source": "n-mx8u3iyvcku82",
+      "target": "n-mx8u3iyvevtsq",
+      "data": {
+        "label": "is a",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    }
+  ],
+  "author": "Elias"
+}

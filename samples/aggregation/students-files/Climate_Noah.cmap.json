@@ -1,0 +1,206 @@
+{
+  "format": "conceptmappr",
+  "version": 1,
+  "id": "map-mx8u3j4u2fru1w",
+  "title": "Climate — Noah",
+  "focusQuestion": "How do human activities affect the climate?",
+  "createdAt": 1796379709854,
+  "updatedAt": 1796379709854,
+  "nodes": [
+    {
+      "id": "n-mx8u3j4u2htuk9",
+      "position": {
+        "x": 904.2015610149654,
+        "y": 488.46030345133204
+      },
+      "data": {
+        "label": "Humans",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j4u2i3j4m",
+      "position": {
+        "x": 914.5129112699851,
+        "y": 268.7206979634501
+      },
+      "data": {
+        "label": "Forests",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j4u2kqaii",
+      "position": {
+        "x": 939.4858779238957,
+        "y": 50
+      },
+      "data": {
+        "label": "CO2",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j4u2mqumm",
+      "position": {
+        "x": 660.2015610149654,
+        "y": 432.2789421310182
+      },
+      "data": {
+        "label": "Human activities",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j4u2nrwkn",
+      "position": {
+        "x": 454.1870252273102,
+        "y": 344.6776670997258
+      },
+      "data": {
+        "label": "Greenhouse gases",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j4u2pa8uh",
+      "position": {
+        "x": 236.936585156629,
+        "y": 278.54817188638293
+      },
+      "data": {
+        "label": "Climate change",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j4u2ryt5f",
+      "position": {
+        "x": 192.15388072639348,
+        "y": 50
+      },
+      "data": {
+        "label": "Sea level",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j4u2tfz29",
+      "position": {
+        "x": 50,
+        "y": 430.3473390745647
+      },
+      "data": {
+        "label": "Extreme weather",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-mx8u3j4u2ge2vn",
+      "source": "n-mx8u3j4u2htuk9",
+      "target": "n-mx8u3j4u2i3j4m",
+      "data": {
+        "label": "cut down",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j4u2jsi96",
+      "source": "n-mx8u3j4u2i3j4m",
+      "target": "n-mx8u3j4u2kqaii",
+      "data": {
+        "label": "absorb",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j4u2lok8q",
+      "source": "n-mx8u3j4u2mqumm",
+      "target": "n-mx8u3j4u2nrwkn",
+      "data": {
+        "label": "emit",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j4u2o2ept",
+      "source": "n-mx8u3j4u2nrwkn",
+      "target": "n-mx8u3j4u2pa8uh",
+      "data": {
+        "label": "cause",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j4u2qxwu8",
+      "source": "n-mx8u3j4u2pa8uh",
+      "target": "n-mx8u3j4u2ryt5f",
+      "data": {
+        "label": "raises",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j4u2s3gei",
+      "source": "n-mx8u3j4u2pa8uh",
+      "target": "n-mx8u3j4u2tfz29",
+      "data": {
+        "label": "causes",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    }
+  ],
+  "author": "Noah"
+}

@@ -1,0 +1,218 @@
+{
+  "format": "conceptmappr",
+  "version": 1,
+  "id": "map-mx8u3j3r1z0dx6",
+  "title": "Climate — Mia",
+  "focusQuestion": "How do human activities affect the climate?",
+  "createdAt": 1796379709815,
+  "updatedAt": 1796379709815,
+  "nodes": [
+    {
+      "id": "n-mx8u3j3r21smg3",
+      "position": {
+        "x": 1222.2930748872102,
+        "y": 50
+      },
+      "data": {
+        "label": "Human activities",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j3r2288fg",
+      "position": {
+        "x": 1081.1176982448674,
+        "y": 204.0567574164847
+      },
+      "data": {
+        "label": "Fossil fuels",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j3r24o1xh",
+      "position": {
+        "x": 941.5553584316638,
+        "y": 354.6452447895134
+      },
+      "data": {
+        "label": "CO2",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j3r26fzkr",
+      "position": {
+        "x": 746.3374669760461,
+        "y": 499.00551552624347
+      },
+      "data": {
+        "label": "Greenhouse gas",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j3r28bueo",
+      "position": {
+        "x": 603.3871232721856,
+        "y": 636.5004859143162
+      },
+      "data": {
+        "label": "Heat",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j3r2agdxp",
+      "position": {
+        "x": 397.00375424019114,
+        "y": 766.8973213282686
+      },
+      "data": {
+        "label": "Global warming",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j3r2csv53",
+      "position": {
+        "x": 238.79909527145304,
+        "y": 890.422365747895
+      },
+      "data": {
+        "label": "Glaciers",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j3r2eha8b",
+      "position": {
+        "x": 49.999999999999986,
+        "y": 1009.9487355035244
+      },
+      "data": {
+        "label": "Sea level",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-mx8u3j3r204ane",
+      "source": "n-mx8u3j3r21smg3",
+      "target": "n-mx8u3j3r2288fg",
+      "data": {
+        "label": "burn",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j3r23bkyn",
+      "source": "n-mx8u3j3r2288fg",
+      "target": "n-mx8u3j3r24o1xh",
+      "data": {
+        "label": "release",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j3r25vpkp",
+      "source": "n-mx8u3j3r24o1xh",
+      "target": "n-mx8u3j3r26fzkr",
+      "data": {
+        "label": "is a",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j3r27xdeh",
+      "source": "n-mx8u3j3r26fzkr",
+      "target": "n-mx8u3j3r28bueo",
+      "data": {
+        "label": "traps",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j3r29pc9s",
+      "source": "n-mx8u3j3r28bueo",
+      "target": "n-mx8u3j3r2agdxp",
+      "data": {
+        "label": "leads to",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j3r2bqmhj",
+      "source": "n-mx8u3j3r2agdxp",
+      "target": "n-mx8u3j3r2csv53",
+      "data": {
+        "label": "melts",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j3r2d41u8",
+      "source": "n-mx8u3j3r2csv53",
+      "target": "n-mx8u3j3r2eha8b",
+      "data": {
+        "label": "raise",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    }
+  ],
+  "author": "Mia"
+}

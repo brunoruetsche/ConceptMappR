@@ -1,0 +1,191 @@
+{
+  "format": "conceptmappr",
+  "version": 1,
+  "id": "map-mx8u3j2d17z09c",
+  "title": "Climate — Lina",
+  "focusQuestion": "How do human activities affect the climate?",
+  "createdAt": 1796379709765,
+  "updatedAt": 1796379709765,
+  "nodes": [
+    {
+      "id": "n-mx8u3j2d199cf5",
+      "position": {
+        "x": 190.71388105842362,
+        "y": 50
+      },
+      "data": {
+        "label": "Human activities",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j2d1alj3g",
+      "position": {
+        "x": 259.87577416710184,
+        "y": 264.37030009500995
+      },
+      "data": {
+        "label": "Fossil fuells",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j2e1cmfrp",
+      "position": {
+        "x": 275.00878518585665,
+        "y": 486.295988030782
+      },
+      "data": {
+        "label": "Carbon dioxide",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j2e1es5uz",
+      "position": {
+        "x": 240.5095288165956,
+        "y": 710.1560537259732
+      },
+      "data": {
+        "label": "Greenhouse effect",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j2e1gh4jq",
+      "position": {
+        "x": 231.15741031110275,
+        "y": 944.0185755226996
+      },
+      "data": {
+        "label": "Global warming",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j2e1igdsh",
+      "position": {
+        "x": 50,
+        "y": 1068.259629670765
+      },
+      "data": {
+        "label": "Droughts",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j2e1kjuqj",
+      "position": {
+        "x": 440.28222237859717,
+        "y": 1096.5784043839085
+      },
+      "data": {
+        "label": "Glaciers",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-mx8u3j2d1834i2",
+      "source": "n-mx8u3j2d199cf5",
+      "target": "n-mx8u3j2d1alj3g",
+      "data": {
+        "label": "burn",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j2d1b3568",
+      "source": "n-mx8u3j2d1alj3g",
+      "target": "n-mx8u3j2e1cmfrp",
+      "data": {
+        "label": "produce",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j2e1dg40r",
+      "source": "n-mx8u3j2e1cmfrp",
+      "target": "n-mx8u3j2e1es5uz",
+      "data": {
+        "label": "increases",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j2e1fhgmf",
+      "source": "n-mx8u3j2e1es5uz",
+      "target": "n-mx8u3j2e1gh4jq",
+      "data": {
+        "label": "causes",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j2e1hoos4",
+      "source": "n-mx8u3j2e1gh4jq",
+      "target": "n-mx8u3j2e1igdsh",
+      "data": {
+        "label": "leads to",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j2e1j9d4v",
+      "source": "n-mx8u3j2e1gh4jq",
+      "target": "n-mx8u3j2e1kjuqj",
+      "data": {
+        "label": "melts",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    }
+  ],
+  "author": "Lina"
+}

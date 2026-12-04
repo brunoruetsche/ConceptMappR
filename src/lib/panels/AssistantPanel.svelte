@@ -3,7 +3,7 @@
   import { tick } from 'svelte';
   import { app, type ResolvedSuggestion } from '../state.svelte';
   import { nodeText } from '../model';
-  import { t } from '../i18n.svelte';
+  import { setupGuideUrl, t } from '../i18n.svelte';
   import { HAS_PROXY, describeMap, streamChat, suggest, systemPrompt, type ChatMessage } from '../llm';
   import Section from '../ui/Section.svelte';
   import Segmented from '../ui/Segmented.svelte';
@@ -16,7 +16,18 @@
   let error = $state<string | null>(null);
   let useReference = $state(true);
   let abort: AbortController | null = null;
-  let end: HTMLDivElement;
+  let panel: HTMLDivElement;
+  /** Follow new text unless the user scrolled up to read. */
+  let stick = true;
+  const onscroll = () => (stick = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 60);
+  // Scroll to the very bottom (below the sticky input) whenever the chat grows.
+  $effect(() => {
+    void messages.length;
+    void messages[messages.length - 1]?.content;
+    void error;
+    void busy;
+    tick().then(() => { if (stick && panel) panel.scrollTop = panel.scrollHeight; });
+  });
 
   const s = $derived(app.llm);
   const system = () =>
@@ -28,13 +39,13 @@
     const history: ChatMessage[] = [...messages, { role: 'user', content: text }];
     messages = [...history, { role: 'assistant', content: '' }];
     input = '';
+    stick = true;
     busy = 'chat';
     abort = new AbortController();
     try {
       // With $state, the last message can simply be mutated in place.
       await streamChat(s, [{ role: 'system', content: system() }, ...history], (t) => {
         messages[messages.length - 1].content += t;
-        tick().then(() => end?.scrollIntoView({ block: 'end' }));
       }, abort.signal);
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
@@ -94,7 +105,7 @@
   const TYPE_NAMES: Record<string, string> = { add_concept: 'add concept', add_link: 'add link', relabel: 'relabel', flag: 'check' };
 </script>
 
-<div class="panel-body assistant">
+<div class="panel-body assistant" bind:this={panel} {onscroll}>
   <Section title={t('Model')}>
     {#snippet info()}
       <p>{t('The language model that gives feedback. It runs on a server you choose; your map is sent to it with each request, so use one on this computer or a Swiss-hosted one.')}</p>
@@ -104,6 +115,7 @@
         <p>{@html t('To use the assistant here, install <b>Ollama</b> on your computer, download a model (e.g. <code>ollama pull llama3.1:8b</code>) and start it so that this website may use it:')}</p>
         <p><code>OLLAMA_ORIGINS={location.origin} ollama serve</code></p>
         <p>{t('Your map then goes only to your own computer. Some browsers ask for permission to access local apps.')}</p>
+        <p><a href={setupGuideUrl()} target="_blank" rel="noopener">{t('Step-by-step guide for Mac, Windows and Linux')} ↗</a></p>
       {/if}
     {/snippet}
     <ModelPicker />
@@ -174,7 +186,6 @@
       {/if}
     {/each}
     {#if error}<div class="msg error">{error}</div>{/if}
-    <div bind:this={end}></div>
   </div>
   <form class="chat-input" onsubmit={(e) => { e.preventDefault(); send(input); }}>
     <textarea

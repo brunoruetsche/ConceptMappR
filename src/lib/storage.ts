@@ -80,7 +80,20 @@ export async function useUser(user: User) {
 export const isSeeded = async () => !!(await get<boolean>('seeded', cur()));
 export const markSeeded = () => set('seeded', true, cur());
 
-export type MapSummary = { id: string; title: string; updatedAt: number };
+/** Group names of the open profile (groups can exist without maps). */
+export const listGroups = async () => (await get<string[]>('groups', cur())) ?? [];
+export const saveGroups = (groups: string[]) => set('groups', groups, cur());
+
+export type MapSummary = { id: string; title: string; updatedAt: number; receivedFrom?: string; aggregate?: number; group?: string };
+/** What the map list shows of a map. */
+const summary = (m: ConceptMap): MapSummary => ({
+  id: m.id,
+  title: m.title,
+  updatedAt: m.updatedAt,
+  ...(m.receivedFrom ? { receivedFrom: m.receivedFrom } : {}),
+  ...(m.aggregate ? { aggregate: m.aggregate.maps.length } : {}),
+  ...(m.group ? { group: m.group } : {}),
+});
 export type Version = { at: number; name: string; map: ConceptMap };
 
 export async function listMaps(): Promise<MapSummary[]> {
@@ -93,7 +106,7 @@ export async function saveMap(map: ConceptMap) {
   const store = cur();
   await set(`map:${map.id}`, map, store);
   const index = (await get<MapSummary[]>('index', store)) ?? [];
-  const entry = { id: map.id, title: map.title, updatedAt: map.updatedAt };
+  const entry = summary(map);
   const i = index.findIndex((m) => m.id === map.id);
   if (i >= 0) index[i] = entry;
   else index.push(entry);
@@ -204,7 +217,7 @@ export async function importProfile(text: string): Promise<User> {
     lastBackup: b.exportedAt,
   };
   const s = createStore(user.db, 'maps');
-  const entries: [string, unknown][] = [['seeded', true], ['index', maps.map((m) => ({ id: m.id, title: m.title, updatedAt: m.updatedAt }))]];
+  const entries: [string, unknown][] = [['seeded', true], ['index', maps.map(summary)]];
   for (const m of maps) {
     entries.push([`map:${m.id}`, m]);
     const v = b.versions?.[m.id];

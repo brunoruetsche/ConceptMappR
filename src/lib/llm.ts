@@ -295,6 +295,63 @@ async function choose(s: LlmSettings, what: string, learner: Item[], reference: 
   return out;
 }
 
+/**
+ * For aggregation: groups concept labels (from many maps) that mean the same.
+ * For each label the model names another label of the list with the same
+ * meaning, or NONE; labels linked this way form one group. Returns each
+ * label's group representative.
+ */
+export async function groupSynonyms(s: LlmSettings, labels: string[], topic?: string): Promise<Map<string, string>> {
+  const L = [...new Set(labels)];
+  const schema = {
+    type: 'object',
+    properties: {
+      same: {
+        type: 'array',
+        minItems: L.length,
+        maxItems: L.length,
+        items: {
+          type: 'object',
+          properties: { label: { type: 'string', enum: L }, same_as: { type: 'string', enum: [...L, 'NONE'] } },
+          required: ['label', 'same_as'],
+        },
+      },
+    },
+    required: ['same'],
+  };
+  const prompt = [
+    `These concept labels come from several learners' concept maps${topic ? ` about: ${topic}` : ''}.`,
+    'For EACH label, name another label of the list that means the same concept, or NONE.',
+    'Same meaning includes synonyms, paraphrases, translations, singular/plural, abbreviations and typos. A label that is only related, broader, narrower, or a cause/effect of another is NOT the same: answer NONE.',
+    '',
+    'LABELS (answer one entry for each, in this order):',
+    ...L.map((x) => `- ${x}`),
+    '',
+    'Answer with JSON only: {"same":[{"label":"…","same_as":"… or NONE"}]}',
+  ].join('\n');
+  const res = await complete(s, {
+    model: s.model,
+    temperature: 0,
+    messages: [{ role: 'user', content: prompt }],
+    response_format: { type: 'json_schema', json_schema: { name: 'synonyms', schema } },
+  });
+  if (!res.ok) throw new Error(`${t('The language model request failed ({status}).', { status: res.status })} ${await res.text().catch(() => '')}`);
+  const content: string = (await res.json()).choices?.[0]?.message?.content ?? '';
+  const a = content.indexOf('{');
+  const b = content.lastIndexOf('}');
+  if (a < 0 || b < 0) throw new Error(t('The model did not return JSON.'));
+  const parsed = JSON.parse(content.slice(a, b + 1)) as { same?: { label?: string; same_as?: string }[] };
+  // Union-find over the pairs the model named.
+  const parent = new Map(L.map((x) => [x, x]));
+  const find = (x: string): string => (parent.get(x) === x ? x : find(parent.get(x)!));
+  for (const p of parsed.same ?? []) {
+    const x = p.label?.trim();
+    const y = p.same_as?.trim();
+    if (x && y && y !== 'NONE' && parent.has(x) && parent.has(y)) parent.set(find(x), find(y));
+  }
+  return new Map(L.map((x) => [x, find(x)]));
+}
+
 const labels = (m: MapLike) => new Map(m.nodes.map((n) => [n.id, nodeText(n.data)]));
 const propText = (l: Map<string, string>, e: MapLike['edges'][number]) =>
   `${l.get(e.source)} —[${e.data.label || '…'}]→ ${l.get(e.target)}`;

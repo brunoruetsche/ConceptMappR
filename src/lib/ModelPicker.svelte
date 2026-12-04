@@ -1,7 +1,8 @@
 <!-- Model selection with connection status; the endpoint can be changed under "Connection". -->
 <script lang="ts">
   import { app } from './state.svelte';
-  import { t } from './i18n.svelte';
+  import { setupGuideUrl, t } from './i18n.svelte';
+  import { HAS_PROXY } from './llm';
 
   let { compact = false }: { compact?: boolean } = $props();
   let showConnection = $state(false);
@@ -29,7 +30,12 @@
     <span>{t('Let the model think first')}</span>
   </label>
 
-  {#if app.modelError}<p class="hint {app.modelStatus === 'error' ? 'error' : 'warn'}">{app.modelError}</p>{/if}
+  {#if app.modelError}
+    <p class="hint {app.modelStatus === 'error' ? 'error' : 'warn'}">
+      {app.modelError}
+      {#if !HAS_PROXY}<a class="guide-link" href={setupGuideUrl()} target="_blank" rel="noopener">{t('Step-by-step guide')} ↗</a>{/if}
+    </p>
+  {/if}
 
   {#if showConnection && !compact}
     <div class="connection">

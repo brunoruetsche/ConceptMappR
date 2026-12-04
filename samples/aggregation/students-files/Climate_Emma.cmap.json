@@ -1,0 +1,191 @@
+{
+  "format": "conceptmappr",
+  "version": 1,
+  "id": "map-mx8u3j0qfn2kb",
+  "title": "Climate — Emma",
+  "focusQuestion": "How do human activities affect the climate?",
+  "createdAt": 1796379709706,
+  "updatedAt": 1796379709706,
+  "nodes": [
+    {
+      "id": "n-mx8u3j0qhmngk",
+      "position": {
+        "x": 50,
+        "y": 50
+      },
+      "data": {
+        "label": "Humans",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j0qi2g1g",
+      "position": {
+        "x": 206.23513950634464,
+        "y": 190.32578858878338
+      },
+      "data": {
+        "label": "Fossil fuels",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j0qkhi46",
+      "position": {
+        "x": 385.84974594068206,
+        "y": 328.4583201327878
+      },
+      "data": {
+        "label": "Greenhouse gases",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j0qm5wts",
+      "position": {
+        "x": 633.2184282945732,
+        "y": 206.7377196803568
+      },
+      "data": {
+        "label": "Heat",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j0qo9ps1",
+      "position": {
+        "x": 400.98297402207993,
+        "y": 566.3766532132147
+      },
+      "data": {
+        "label": "Climate change",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j0qqm2fw",
+      "position": {
+        "x": 409.6777882156771,
+        "y": 791.9815411616257
+      },
+      "data": {
+        "label": "Extreme weather",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j0qstyqr",
+      "position": {
+        "x": 400.0025727351209,
+        "y": 1013.3296655462948
+      },
+      "data": {
+        "label": "Agriculture",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-mx8u3j0qgw8m0",
+      "source": "n-mx8u3j0qhmngk",
+      "target": "n-mx8u3j0qi2g1g",
+      "data": {
+        "label": "burn",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j0qj0mr1",
+      "source": "n-mx8u3j0qi2g1g",
+      "target": "n-mx8u3j0qkhi46",
+      "data": {
+        "label": "emit",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j0qlgp1d",
+      "source": "n-mx8u3j0qkhi46",
+      "target": "n-mx8u3j0qm5wts",
+      "data": {
+        "label": "trap",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j0qnk1ks",
+      "source": "n-mx8u3j0qkhi46",
+      "target": "n-mx8u3j0qo9ps1",
+      "data": {
+        "label": "cause",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j0qp1x3y",
+      "source": "n-mx8u3j0qo9ps1",
+      "target": "n-mx8u3j0qqm2fw",
+      "data": {
+        "label": "causes",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j0qrk0td",
+      "source": "n-mx8u3j0qqm2fw",
+      "target": "n-mx8u3j0qstyqr",
+      "data": {
+        "label": "harms",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    }
+  ],
+  "author": "Emma"
+}

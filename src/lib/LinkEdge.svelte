@@ -43,6 +43,7 @@
         style:font-size="{data.fontSize}px"
         style:border-color={replayColor ?? app.edgeOverlay[id]?.color}
         style:opacity={fade?.alpha}
+        title={typeof data.count === 'number' ? `${t('In {k} of {n} maps', { k: data.count, n: data.total as number })}: ${app.sourcesOf(data.sources).map((s) => s.name).join(', ')}` : undefined}
         role="button"
         tabindex="-1"
         ondblclick={(e) => { e.stopPropagation(); app.editingId = id; }}

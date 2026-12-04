@@ -4,6 +4,7 @@ import { toPng, toSvg } from 'html-to-image';
 
 import {
   CANVAS_STYLES,
+  DEFAULT_NODE,
   type CanvasStyle,
   type ConceptData,
   type ConceptMap,
@@ -16,15 +17,18 @@ import {
   makeEdge,
   makeNode,
   nodeText,
+  positionsKey,
   toMap,
   uid,
 } from './model';
 import { DEFAULT_COMPARE, compareMaps, computeMeasures, type CentralityKey } from './analysis';
 import { download, importFile, loadImage, safeName, toCsv, toCxl, toJson } from './io';
 import { computeLayout, type LayoutKind } from './layout';
+import { aggregateMaps, aggregateView, defaultMinCount, normLabel, sourceName, type AggregateInfo, type AggregateOptions } from './aggregate';
+import type { Shared } from './share';
 import * as db from './storage';
 import { fmtDate, t, tn } from './i18n.svelte';
-import { DEFAULT_LLM, HAS_PROXY, LOCAL_OLLAMA, listModels, usableSettings, reconcileConcepts, reconcilePropositions, type LlmSettings, type Reconciliation, type Suggestion } from './llm';
+import { DEFAULT_LLM, HAS_PROXY, LOCAL_OLLAMA, groupSynonyms, listModels, usableSettings, reconcileConcepts, reconcilePropositions, type LlmSettings, type Reconciliation, type Suggestion } from './llm';
 
 // ---------------------------------------------------------------------------
 // Types for suggested ("ghost") elements. They live in the same nodes/edges
@@ -108,7 +112,9 @@ const snapshot = (nodes: ConceptNode[], edges: LinkEdge[]) =>
     nodes.map((n) => [n.id, Math.round(n.position.x), Math.round(n.position.y), n.width, n.height, n.data]),
     edges.map((e) => [e.id, e.source, e.target, e.data]),
   ]);
-const saveKey = (m: ConceptMap) => JSON.stringify([m.title, m.focusQuestion, m.nodes, m.edges]);
+/** Fingerprint of stored positions (see positionsKey). */
+const keyOf = (p: Record<string, { x: number; y: number }>) => positionsKey(Object.entries(p).map(([id, position]) => ({ id, position })));
+const saveKey = (m: ConceptMap) => JSON.stringify([m.title, m.focusQuestion, m.nodes, m.edges, m.layouts, m.aggregate?.minCount, m.group]);
 const isGhost = (id: string) => id.startsWith('ghost');
 
 // ---------------------------------------------------------------------------
@@ -192,7 +198,8 @@ class Workspace {
   selectedNodes = $derived(this.concepts.filter((n) => n.selected));
   selectedEdges = $derived(this.links.filter((e) => e.selected));
   dragging = $derived(this.nodes.some((n) => n.dragging));
-  current = $derived(this.meta ? toMap(this.meta, this.concepts, this.links) : null);
+  // A plain copy of meta: nested $state proxies (e.g. layouts) cannot be stored in IndexedDB.
+  current = $derived(this.meta ? toMap($state.snapshot(this.meta) as ConceptMap, this.concepts, this.links) : null);
   snapshotKey = $derived(snapshot(this.concepts, this.links));
 
   // Structure and labels only — measures are not recomputed while dragging,
@@ -369,6 +376,7 @@ class Workspace {
     if (!(await this.saved())) return;
     this.closeMap();
     this.library = [];
+    this.savedGroups = [];
     this.user = null;
   }
 
@@ -430,6 +438,7 @@ class Workspace {
       list = await db.listMaps();
     }
     this.library = list;
+    this.savedGroups = await db.listGroups();
     if (!list.length) return this.closeMap();
     let last: string | null = null;
     try { last = localStorage.getItem(this.lastKey()); } catch { /* ignore */ }
@@ -444,9 +453,9 @@ class Workspace {
     if (m) this.load(m);
   }
 
-  async newMap() {
+  async newMap(group?: string) {
     if (!(await this.saved())) return;
-    const m = emptyMap(t('Untitled map'));
+    const m: ConceptMap = { ...emptyMap(t('Untitled map')), ...(group ? { group } : {}) };
     if (!(await this.store(t('The map could not be created.'), async () => { await db.saveMap(m); this.library = await db.listMaps(); return true; }))) return;
     this.load(m);
     this.panel = 'style';
@@ -484,20 +493,31 @@ class Workspace {
     this.load(copy);
   }
 
-  async remove(id: string) {
+  remove(id: string) {
+    return this.removeMaps([id]);
+  }
+
+  /** Deletes maps (with their versions); if the open map is among them, opens another one. */
+  async removeMaps(ids: string[]) {
+    const open = !!this.meta && ids.includes(this.meta.id);
     const prev = this.lastSaved;
-    if (id === this.meta?.id) this.lastSaved = saveKey(this.current!); // don't save what is being deleted
-    if (!(await this.store(t('The map could not be deleted.'), async () => { await db.deleteMap(id); return true; }))) {
-      this.lastSaved = prev;
-      return;
-    }
-    if (id === this.meta?.id) { this.saveState = 'saved'; this.saveError = null; }
+    if (open) this.lastSaved = saveKey(this.current!); // don't save what is being deleted
+    const ok = await this.store(t('The map could not be deleted.'), async () => {
+      for (const id of ids) await db.deleteMap(id);
+      return true;
+    });
     this.library = await db.listMaps();
-    if (id === this.refId) this.refId = '';
-    if (id === this.meta?.id) {
+    if (!ok) {
+      this.lastSaved = prev;
+      return false;
+    }
+    if (open) { this.saveState = 'saved'; this.saveError = null; }
+    if (ids.includes(this.refId)) this.refId = '';
+    if (open) {
       if (this.library.length) await this.open(this.library[0].id);
       else this.closeMap();
     }
+    return true;
   }
 
   async saveVersion() {
@@ -520,6 +540,187 @@ class Workspace {
     this.setMeta({ title: v.map.title, focusQuestion: v.map.focusQuestion });
     this.notify(t('Version restored — undo with ⌘/Ctrl Z'));
   }
+
+  // --- Aggregation and receiving maps ---------------------------------------------
+  /** Builds a new map from several maps: what they share, and how often. */
+  async aggregate(ids: string[], options: AggregateOptions, title: string, group?: string): Promise<boolean> {
+    if (!(await this.saved())) return false;
+    const maps = (await Promise.all(ids.map((id) => db.loadMap(id)))).filter((m): m is ConceptMap => !!m);
+    if (maps.length < 2) {
+      this.notify(t('Choose at least two maps.'));
+      return false;
+    }
+    let synonyms: Map<string, string> | undefined;
+    if (options.matching === 'llm') {
+      // Labels as compared (case, spaces), then grouped by meaning.
+      const labels = [...new Set(maps.flatMap((m) => m.nodes.map((n) => normLabel(nodeText(n.data), options.ignoreCase))))];
+      const topic = maps.map((m) => m.focusQuestion).find(Boolean);
+      try {
+        synonyms = await groupSynonyms(this.llm, labels, topic);
+      } catch (e) {
+        this.notify(`${t('The language model could not match the concepts.')} ${(e as Error).message}`, true);
+        return false;
+      }
+    }
+    const { nodes, edges } = aggregateMaps(maps, options, synonyms);
+    // Lay out all concepts once, so positions stay put when the threshold changes.
+    const pos = await computeLayout(
+      'organic',
+      nodes.map((n) => ({ id: n.id, ...estimateSize({ ...DEFAULT_NODE, label: n.label, fontSize: 13 + Math.round((9 * n.count) / maps.length) }) })),
+      edges.map((e) => ({ id: e.id, source: e.source, target: e.target, label: e.label })),
+    );
+    for (const n of nodes) n.position = pos.get(n.id) ?? n.position;
+    const info: AggregateInfo = {
+      maps: maps.map((m) => ({ id: m.id, title: m.title, ...(m.receivedFrom ? { from: m.receivedFrom } : {}) })),
+      options,
+      minCount: defaultMinCount(edges, maps.length),
+      nodes,
+      edges,
+    };
+    // The focus question most of the source maps share, if any.
+    const questions = maps.map((x) => x.focusQuestion.trim()).filter(Boolean);
+    const focusQuestion = questions.sort((a, b) => questions.filter((q) => q === b).length - questions.filter((q) => q === a).length)[0] ?? '';
+    const m: ConceptMap = { ...emptyMap(title), focusQuestion, ...aggregateView(info), aggregate: info, ...(group ? { group } : {}) };
+    if (!(await this.store(t('The map could not be created.'), async () => { await db.saveMap(m); this.library = await db.listMaps(); return true; }))) return false;
+    this.load(m);
+    this.panel = 'style';
+    return true;
+  }
+
+  // --- Groups in the map library ---------------------------------------------------
+  /** Groups created explicitly (they can be empty); groups of maps are added to these. */
+  savedGroups = $state<string[]>([]);
+  /** All group names, sorted. */
+  groups = $derived(
+    [...new Set([...this.savedGroups, ...this.library.map((m) => m.group).filter((g): g is string => !!g)])].sort((a, b) => a.localeCompare(b)),
+  );
+
+  async createGroup(name: string) {
+    const g = name.trim();
+    if (!g || this.groups.includes(g)) return;
+    this.savedGroups = [...this.savedGroups, g];
+    await this.store(t('The group could not be changed.'), async () => { await db.saveGroups($state.snapshot(this.savedGroups)); return true; });
+  }
+
+  /** Adds maps (from links or files) to the library, optionally into a group. */
+  async addMaps(items: { map: ConceptMap; from?: string; needsLayout?: boolean }[], group?: string) {
+    if (!items.length || !(await this.saved())) return 0;
+    const g = group?.trim() || undefined;
+    if (g) await this.createGroup(g);
+    this.lastGroup = g ?? '';
+    let last: ConceptMap | null = null;
+    let added = 0;
+    for (const it of items) {
+      const laid = it.needsLayout ? await layoutMap(it.map) : it.map;
+      const from = it.from || (laid.author && laid.author !== this.user?.name ? laid.author : undefined);
+      const m: ConceptMap = { ...laid, id: uid('map'), receivedFrom: from, group: g, createdAt: Date.now(), updatedAt: Date.now() };
+      delete m.layouts?.auto;
+      try {
+        await db.saveMap(m);
+        last = m;
+        added++;
+      } catch (e) {
+        this.notify(`${t('Could not store {file}.', { file: m.title })} ${db.storageError(e)}`, true);
+        break;
+      }
+    }
+    this.library = await db.listMaps();
+    if (last) this.load(last);
+    return added;
+  }
+
+  /** Files dropped on the app, waiting for the "Add maps" dialog. */
+  pendingFiles = $state.raw<File[]>([]);
+
+  /** Puts maps into a group (or none). */
+  async setGroup(ids: string[], group: string | undefined) {
+    const g = group?.trim() || undefined;
+    await this.store(t('The group could not be changed.'), async () => {
+      for (const id of ids) {
+        if (id === this.meta?.id) {
+          this.setMeta({ group: g });
+          await this.flush();
+          continue;
+        }
+        const m = await db.loadMap(id);
+        if (m) await db.saveMap({ ...m, group: g });
+      }
+      this.library = await db.listMaps();
+      return true;
+    });
+  }
+
+  async renameGroup(from: string, to: string) {
+    const g = to.trim();
+    if (!g || g === from) return;
+    this.savedGroups = [...new Set(this.savedGroups.map((x) => (x === from ? g : x)).concat(this.savedGroups.includes(from) ? [] : [g]))];
+    await this.store(t('The group could not be changed.'), async () => { await db.saveGroups($state.snapshot(this.savedGroups)); return true; });
+    await this.setGroup(this.library.filter((m) => m.group === from).map((m) => m.id), g);
+  }
+
+  /** Removes the group and deletes its maps. */
+  async removeGroupWithMaps(name: string) {
+    const ids = this.library.filter((m) => m.group === name).map((m) => m.id);
+    if (!(await this.removeMaps(ids))) return;
+    this.savedGroups = this.savedGroups.filter((x) => x !== name);
+    await this.store(t('The group could not be changed.'), async () => { await db.saveGroups($state.snapshot(this.savedGroups)); return true; });
+    this.notify(tn(ids.length, 'Group “{group}” and its map deleted', 'Group “{group}” and its {n} maps deleted', { group: name }));
+  }
+
+  /** Removes the group; its maps stay, without a group. */
+  async ungroup(name: string) {
+    this.savedGroups = this.savedGroups.filter((x) => x !== name);
+    await this.store(t('The group could not be changed.'), async () => { await db.saveGroups($state.snapshot(this.savedGroups)); return true; });
+    await this.setGroup(this.library.filter((m) => m.group === name).map((m) => m.id), undefined);
+  }
+
+  /** The group received maps went into last (to add many links to the same group). */
+  lastGroup = $state('');
+
+  /** The source maps (of an aggregated map) behind a concept or link: name, and id if still in the library. */
+  sourcesOf(indices: unknown): { name: string; id?: string }[] {
+    const maps = this.meta?.aggregate?.maps;
+    if (!maps || !Array.isArray(indices)) return [];
+    return indices
+      .map((i) => maps[i as number])
+      .filter(Boolean)
+      .map((m) => ({ name: sourceName(m), id: m.id && this.library.some((x) => x.id === m.id) ? m.id : undefined }));
+  }
+
+  /** Shows concepts and links found in at least k of the aggregated maps. */
+  setAggregateMin(k: number) {
+    const info = this.meta?.aggregate;
+    if (!info) return;
+    // Keep where concepts were moved to.
+    const moved = new Map(this.concepts.map((n) => [n.id, n.position]));
+    const next: AggregateInfo = {
+      ...$state.snapshot(info),
+      minCount: k,
+      nodes: info.nodes.map((n) => ({ ...$state.snapshot(n), position: moved.get(n.id) ?? n.position })),
+    };
+    const view = fromMap({ ...this.current!, ...aggregateView(next) });
+    this.nodes = view.nodes;
+    this.edges = view.edges;
+    this.setMeta({ aggregate: next });
+  }
+
+  /** Adds a map someone sent (link or code) to the library and opens it. */
+  async receive(shared: Shared, group?: string) {
+    if (!(await this.saved())) return;
+    const m: ConceptMap = { ...shared.map, id: uid('map'), receivedFrom: shared.from || undefined, group: group?.trim() || undefined, createdAt: Date.now(), updatedAt: Date.now() };
+    this.lastGroup = group?.trim() ?? '';
+    delete m.layouts?.auto;
+    if (!(await this.store(t('The map could not be added.'), async () => { await db.saveMap(m); this.library = await db.listMaps(); return true; }))) return;
+    this.load(m);
+    this.notify(shared.from ? t('Map “{title}” from {name} added', { title: m.title, name: shared.from }) : t('Map “{title}” added', { title: m.title }));
+  }
+
+  /** A map shared via link, waiting until a profile is open. */
+  pendingShare = $state.raw<Shared | null>(null);
+  /** The open dialog. */
+  dialog = $state<null | 'send' | 'add' | 'aggregate'>(null);
+  /** Group to preselect in the aggregate dialog. */
+  dialogGroup = $state<string | null>(null);
 
   /** Open a saved version as a map of its own (the current map stays as it is). */
   async versionAsMap(v: db.Version) {
@@ -892,15 +1093,65 @@ class Workspace {
     this.clipboard = { nodes: newNodes, edges: newEdges };
   }
 
+  /** The layout shown: an automatic one exactly as applied, or 'manual' (the user's own arrangement). */
+  layoutMode = $derived.by((): 'manual' | LayoutKind => {
+    const a = this.meta?.layouts?.auto;
+    return a && positionsKey(this.concepts) === a.key ? (a.kind as LayoutKind) : 'manual';
+  });
+  hasManualLayout = $derived(!!this.meta?.layouts?.manual);
+  /** The concepts are where the manual layout has them (concepts added since are ignored). */
+  showingManualLayout = $derived.by(() => {
+    if (this.layoutMode !== 'manual') return false;
+    const m = this.meta?.layouts?.manual;
+    return !m || this.concepts.every((n) => !m[n.id] || (Math.round(n.position.x) === m[n.id].x && Math.round(n.position.y) === m[n.id].y));
+  });
+
+  private currentPositions() {
+    return Object.fromEntries(this.concepts.map((n) => [n.id, { x: Math.round(n.position.x), y: Math.round(n.position.y) }]));
+  }
+
+  /**
+   * Applies an automatic layout. If the concepts were arranged by hand (they are
+   * not exactly the last automatic layout), that arrangement is kept as the
+   * manual layout first, so Layout → Manual brings it back.
+   */
   async autoLayout(kind: LayoutKind) {
+    if (!this.meta || !this.concepts.length) return;
+    const layouts = this.meta.layouts ?? {};
+    let manual = layouts.manual;
+    let kept = false;
+    if (this.layoutMode === 'manual') {
+      const own = this.currentPositions();
+      kept = !manual || keyOf(own) !== keyOf(manual);
+      manual = own;
+    }
     const pos = await computeLayout(
       kind,
       this.concepts.map((n) => ({ id: n.id, w: n.measured?.width ?? estimateSize(n.data).w, h: n.measured?.height ?? estimateSize(n.data).h })),
       this.links.map((e) => ({ id: e.id, source: e.source, target: e.target, label: e.data!.label })),
     );
-    this.nodes = this.concepts.map((n) => ({ ...n, position: pos.get(n.id) ?? n.position }));
+    const nodes = this.concepts.map((n) => ({ ...n, position: pos.get(n.id) ?? n.position }));
+    this.nodes = nodes;
     this.edges = this.links;
+    this.setMeta({ layouts: { manual, auto: { kind, key: positionsKey(nodes) } } });
+    if (kept) this.notify(t('Your own arrangement is kept: Layout → Manual brings it back.'));
     this.fit(50);
+  }
+
+  /** Brings back the manual layout; concepts added since keep their position. */
+  restoreManualLayout() {
+    const manual = this.meta?.layouts?.manual;
+    if (!manual) return;
+    this.nodes = this.nodes.map((n) => (n.type === 'concept' && manual[n.id] ? { ...n, position: manual[n.id] } : n));
+    this.setMeta({ layouts: { manual } });
+    this.fit(50);
+  }
+
+  /** Keeps the current arrangement (e.g. an adjusted automatic layout) as the manual layout. */
+  keepAsManualLayout() {
+    if (!this.meta) return;
+    this.setMeta({ layouts: { manual: this.currentPositions() } });
+    this.notify(t('This arrangement is now your manual layout.'));
   }
 
   /** Selects a concept or link (also suggestions) and zooms to it. */
@@ -1178,11 +1429,31 @@ class Workspace {
   }
 
   // --- Export --------------------------------------------------------------------------
-  async exportAs(kind: 'png' | 'svg' | 'json' | 'csv' | 'cxl') {
+  async exportAs(kind: 'png' | 'svg' | 'json' | 'csv' | 'cxl' | 'xlsx' | 'xlsx-edges') {
     const m = this.current;
     if (!m) return;
     const name = safeName(m.title);
-    if (kind === 'json') return download(`${name}.cmap.json`, toJson(m), 'application/json');
+    if (kind === 'xlsx' || kind === 'xlsx-edges') {
+      const { buildWorkbook, buildEdgeList, workbookBlob } = await import('./workbook');
+      const snap = $state.snapshot(m) as ConceptMap;
+      let sheets;
+      if (kind === 'xlsx-edges') sheets = buildEdgeList(snap);
+      else {
+        // The comparison and the source maps are included when there are any.
+        const ref = this.refMap ? ($state.snapshot(this.refMap) as ConceptMap) : null;
+        const ids = snap.aggregate?.maps.map((s) => s.id).filter((id): id is string => !!id) ?? [];
+        const sources = new Map((await Promise.all(ids.map((id) => db.loadMap(id)))).filter((x): x is ConceptMap => !!x).map((x) => [x.id, x]));
+        sheets = buildWorkbook({
+          map: snap,
+          date: fmtDate(Date.now()),
+          comparison: ref ? { ref, result: compareMaps(this.semantic, ref, this.cmpOpt, this.llmMatches), options: $state.snapshot(this.cmpOpt) } : undefined,
+          sources,
+        });
+      }
+      return download(`${name}${kind === 'xlsx' ? `-${safeName(t('analysis'))}` : ''}.xlsx`, await workbookBlob(sheets));
+    }
+    // The file says who made the map, so a teacher importing many files sees the names.
+    if (kind === 'json') return download(`${name}.cmap.json`, toJson({ ...m, author: m.receivedFrom ?? m.author ?? this.user?.name }), 'application/json');
     if (kind === 'csv') return download(`${name}.csv`, toCsv(m), 'text/csv');
     if (kind === 'cxl') {
       const sizes = new Map(this.concepts.map((n) => [n.id, { w: n.measured?.width ?? 120, h: n.measured?.height ?? 40 }]));

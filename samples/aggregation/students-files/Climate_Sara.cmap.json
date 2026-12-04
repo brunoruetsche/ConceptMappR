@@ -1,0 +1,191 @@
+{
+  "format": "conceptmappr",
+  "version": 1,
+  "id": "map-mx8u3j5e2uzxmo",
+  "title": "Climate — Sara",
+  "focusQuestion": "How do human activities affect the climate?",
+  "createdAt": 1796379709874,
+  "updatedAt": 1796379709874,
+  "nodes": [
+    {
+      "id": "n-mx8u3j5e2wycxx",
+      "position": {
+        "x": 275.6183039600832,
+        "y": 50
+      },
+      "data": {
+        "label": "Industry",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j5e2xsn9s",
+      "position": {
+        "x": 263.2369803545067,
+        "y": 289.78683279363236
+      },
+      "data": {
+        "label": "Fossil fuels",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j5e2zwj5r",
+      "position": {
+        "x": 50,
+        "y": 372.2343561241758
+      },
+      "data": {
+        "label": "Transport",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j5e31m1ez",
+      "position": {
+        "x": 480.09494296280513,
+        "y": 419.33218672662997
+      },
+      "data": {
+        "label": "CO2",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j5e33drm4",
+      "position": {
+        "x": 639.7966931172641,
+        "y": 541.8041864936598
+      },
+      "data": {
+        "label": "Global warming",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j5e354sn4",
+      "position": {
+        "x": 821.1899466911084,
+        "y": 695.3397324111546
+      },
+      "data": {
+        "label": "Polar ice",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "n-mx8u3j5e37ob20",
+      "position": {
+        "x": 952.997468897293,
+        "y": 873.7817782070208
+      },
+      "data": {
+        "label": "Sea level",
+        "shape": "rounded",
+        "fill": "#ffffff",
+        "stroke": "#dfe3ec",
+        "textColor": "#0f172a",
+        "fontSize": 15
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-mx8u3j5e2vl6kh",
+      "source": "n-mx8u3j5e2wycxx",
+      "target": "n-mx8u3j5e2xsn9s",
+      "data": {
+        "label": "burns",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j5e2ytd34",
+      "source": "n-mx8u3j5e2zwj5r",
+      "target": "n-mx8u3j5e2xsn9s",
+      "data": {
+        "label": "burns",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j5e30ztmb",
+      "source": "n-mx8u3j5e2xsn9s",
+      "target": "n-mx8u3j5e31m1ez",
+      "data": {
+        "label": "release",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j5e329dbi",
+      "source": "n-mx8u3j5e31m1ez",
+      "target": "n-mx8u3j5e33drm4",
+      "data": {
+        "label": "causes",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j5e34q37o",
+      "source": "n-mx8u3j5e33drm4",
+      "target": "n-mx8u3j5e354sn4",
+      "data": {
+        "label": "melts",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    },
+    {
+      "id": "e-mx8u3j5e36oqoi",
+      "source": "n-mx8u3j5e354sn4",
+      "target": "n-mx8u3j5e37ob20",
+      "data": {
+        "label": "raises",
+        "direction": "forward",
+        "color": "#94a3b8",
+        "width": 1.5,
+        "fontSize": 12
+      }
+    }
+  ],
+  "author": "Sara"
+}
