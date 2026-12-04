@@ -23,7 +23,8 @@ import { DEFAULT_COMPARE, compareMaps, computeMeasures, type CentralityKey } fro
 import { download, importFile, loadImage, safeName, toCsv, toCxl, toJson } from './io';
 import { computeLayout, type LayoutKind } from './layout';
 import * as db from './storage';
-import { DEFAULT_LLM, listModels, reconcileConcepts, reconcilePropositions, type LlmSettings, type Reconciliation, type Suggestion } from './llm';
+import { fmtDate, t, tn } from './i18n.svelte';
+import { DEFAULT_LLM, HAS_PROXY, LOCAL_OLLAMA, listModels, usableSettings, reconcileConcepts, reconcilePropositions, type LlmSettings, type Reconciliation, type Suggestion } from './llm';
 
 // ---------------------------------------------------------------------------
 // Types for suggested ("ghost") elements. They live in the same nodes/edges
@@ -46,6 +47,9 @@ const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
 /** Progress of one phase of the replay, which runs from a to b of the whole. */
 const phase = (t: number, a: number, b: number) => ease(clamp01((t - a) / (b - a)));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** Names of the centrality measures (translated with t()). */
+export const MEASURE_NAMES: Record<CentralityKey, string> = { degree: 'Degree', betweenness: 'Betweenness', closeness: 'Closeness' };
+
 const sameData = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** What changed from one step of a replay to the next. */
@@ -141,7 +145,7 @@ class Workspace {
   refId = $state('');
   refMap = $state<ConceptMap | null>(null);
   cmpOpt = $state(DEFAULT_COMPARE);
-  llm = $state<LlmSettings>(db.loadSettings(DEFAULT_LLM));
+  llm = $state<LlmSettings>(usableSettings(db.loadSettings(DEFAULT_LLM)));
   user = $state<db.User | null>(null);
   /**
    * Replay of how the map changed, through chosen steps (saved versions and/or
@@ -237,21 +241,21 @@ class Workspace {
       const vals = m[this.measure];
       const max = Math.max(...Object.values(vals), 1e-9);
       for (const [id, v] of Object.entries(vals)) {
-        const t = v / max;
+        const f = v / max;
         no[id] = m.degree[id] === 0
-          ? { ring: '#adb5bd', badge: '0', title: 'Isolated concept' }
-          : { ring: `hsl(${28 - t * 18} ${70 + t * 25}% ${82 - t * 42}%)`, badge: Number.isInteger(v) ? String(v) : v.toFixed(2), title: `${this.measure}: ${v.toFixed(3)}` };
+          ? { ring: '#adb5bd', badge: '0', title: t('Isolated concept') }
+          : { ring: `hsl(${28 - f * 18} ${70 + f * 25}% ${82 - f * 42}%)`, badge: Number.isInteger(v) ? String(v) : v.toFixed(2), title: `${t(MEASURE_NAMES[this.measure])}: ${v.toFixed(3)}` };
       }
     }
     if (this.comparison) {
       const ref = this.refMap!;
       for (const [id, s] of Object.entries(this.comparison.nodeStatus)) {
         const kind = this.comparison.matchKind[id];
-        if (s === 'extra') no[id] = { ring: 'var(--extra)', badge: '+', title: 'Not in reference map' };
-        else if (kind === 'exact') no[id] = { ring: 'var(--ok)', badge: '✓', title: 'Also in reference map' };
+        if (s === 'extra') no[id] = { ring: 'var(--extra)', badge: '+', title: t('Not in reference map') };
+        else if (kind === 'exact') no[id] = { ring: 'var(--ok)', badge: '✓', title: t('Also in reference map') };
         else {
           const other = ref.nodes.find((n) => n.id === this.comparison!.matchedTo[id]);
-          no[id] = { ring: 'var(--fuzzy)', badge: '≈', title: `Matched ${kind === 'llm' ? 'by the LLM' : 'despite typos'}: “${other ? nodeText(other.data) : ''}”` };
+          no[id] = { ring: 'var(--fuzzy)', badge: '≈', title: t(kind === 'llm' ? 'Matched by the LLM: “{label}”' : 'Matched despite typos: “{label}”', { label: other ? nodeText(other.data) : '' }) };
         }
       }
     }
@@ -306,7 +310,7 @@ class Workspace {
   /** Before replacing the open map: make sure its changes are stored. */
   private async saved() {
     if (await this.flush()) return true;
-    this.notify('Your latest changes are not saved yet, so the map was not switched. Retry saving or download the map first.', true);
+    this.notify(t('Your latest changes are not saved yet, so the map was not switched. Retry saving or download the map first.'), true);
     return false;
   }
   /** Run a storage operation and tell people if it failed. */
@@ -314,7 +318,7 @@ class Workspace {
     try {
       return await f();
     } catch (e) {
-      this.notify(`${what} failed. ${db.storageError(e)}`, true);
+      this.notify(`${what} ${db.storageError(e)}`, true);
       return undefined;
     }
   }
@@ -401,13 +405,13 @@ class Workspace {
     try {
       data = await db.exportProfile(user);
     } catch (e) {
-      return this.notify(`The backup could not be created. ${db.storageError(e)}`, true);
+      return this.notify(`${t('The backup could not be created.')} ${db.storageError(e)}`, true);
     }
     const date = new Date().toISOString().slice(0, 10);
     download(`${safeName(user.name)}-conceptmappr-backup-${date}.json`, JSON.stringify(data), 'application/json');
     const u = await db.markBackedUp(user).catch(() => undefined);
     if (u && this.user?.id === u.id) this.user = u;
-    this.notify(`Backup of ${data.maps.length} map${data.maps.length === 1 ? '' : 's'} downloaded`);
+    this.notify(tn(data.maps.length, 'Backup of {n} map downloaded', 'Backup of {n} maps downloaded'));
   }
 
   private lastKey = () => `conceptmappr:last:${this.user?.id}`;
@@ -419,7 +423,7 @@ class Workspace {
       if (!(await db.isSeeded())) await db.markSeeded();
     } else if (!(await db.isSeeded())) {
       // A new profile starts with one empty map.
-      const m = emptyMap();
+      const m = emptyMap(t('Untitled map'));
       await db.saveMap(m);
       await db.markSeeded();
       first = m.id;
@@ -442,8 +446,8 @@ class Workspace {
 
   async newMap() {
     if (!(await this.saved())) return;
-    const m = emptyMap();
-    if (!(await this.store('Creating the map', async () => { await db.saveMap(m); this.library = await db.listMaps(); return true; }))) return;
+    const m = emptyMap(t('Untitled map'));
+    if (!(await this.store(t('The map could not be created.'), async () => { await db.saveMap(m); this.library = await db.listMaps(); return true; }))) return;
     this.load(m);
     this.panel = 'style';
   }
@@ -456,14 +460,14 @@ class Workspace {
         const { map, needsLayout } = await importFile(f);
         last = needsLayout ? await layoutMap(map) : map;
       } catch (e) {
-        this.notify(`Could not import ${f.name}: ${(e as Error).message}`, true);
+        this.notify(t('Could not import {file}: {msg}', { file: f.name, msg: (e as Error).message }), true);
         continue;
       }
       try {
         await db.saveMap(last);
       } catch (e) {
         last = null;
-        this.notify(`Could not store ${f.name}. ${db.storageError(e)}`, true);
+        this.notify(`${t('Could not store {file}.', { file: f.name })} ${db.storageError(e)}`, true);
       }
     }
     this.library = await db.listMaps();
@@ -475,15 +479,15 @@ class Workspace {
     if (!(await this.saved())) return;
     const m = await db.loadMap(id);
     if (!m) return;
-    const copy = { ...structuredClone(m), id: uid('map'), title: `${m.title} (copy)`, createdAt: Date.now(), updatedAt: Date.now() };
-    if (!(await this.store('Duplicating the map', async () => { await db.saveMap(copy); this.library = await db.listMaps(); return true; }))) return;
+    const copy = { ...structuredClone(m), id: uid('map'), title: t('{title} (copy)', { title: m.title }), createdAt: Date.now(), updatedAt: Date.now() };
+    if (!(await this.store(t('The map could not be duplicated.'), async () => { await db.saveMap(copy); this.library = await db.listMaps(); return true; }))) return;
     this.load(copy);
   }
 
   async remove(id: string) {
     const prev = this.lastSaved;
     if (id === this.meta?.id) this.lastSaved = saveKey(this.current!); // don't save what is being deleted
-    if (!(await this.store('Deleting the map', async () => { await db.deleteMap(id); return true; }))) {
+    if (!(await this.store(t('The map could not be deleted.'), async () => { await db.deleteMap(id); return true; }))) {
       this.lastSaved = prev;
       return;
     }
@@ -498,14 +502,14 @@ class Workspace {
 
   async saveVersion() {
     if (!this.current || this.replay) return;
-    if (!(await this.flush())) return this.notify('The map could not be saved, so no version was stored.', true);
+    if (!(await this.flush())) return this.notify(t('The map could not be saved, so no version was stored.'), true);
     const m = this.current;
-    const ok = await this.store('Saving the version', async () => {
+    const ok = await this.store(t('The version could not be saved.'), async () => {
       await db.saveVersion(m, `${m.nodes.length} concepts, ${m.edges.length} links`);
       this.versions = await db.listVersions(m.id);
       return true;
     });
-    if (ok) this.notify('Version saved');
+    if (ok) this.notify(t('Version saved'));
   }
 
   restoreVersion(v: db.Version) {
@@ -514,17 +518,16 @@ class Workspace {
     this.nodes = r.nodes;
     this.edges = r.edges;
     this.setMeta({ title: v.map.title, focusQuestion: v.map.focusQuestion });
-    this.notify('Version restored — undo with ⌘/Ctrl Z');
+    this.notify(t('Version restored — undo with ⌘/Ctrl Z'));
   }
 
   /** Open a saved version as a map of its own (the current map stays as it is). */
   async versionAsMap(v: db.Version) {
     if (!(await this.saved())) return;
-    const date = new Date(v.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-    const m: ConceptMap = { ...$state.snapshot(v.map), id: uid('map'), title: `${v.map.title} (version ${date})`, createdAt: Date.now(), updatedAt: Date.now() };
-    if (!(await this.store('Creating the map', async () => { await db.saveMap(m); this.library = await db.listMaps(); return true; }))) return;
+    const m: ConceptMap = { ...$state.snapshot(v.map), id: uid('map'), title: t('{title} (version {date})', { title: v.map.title, date: fmtDate(v.at) }), createdAt: Date.now(), updatedAt: Date.now() };
+    if (!(await this.store(t('The map could not be created.'), async () => { await db.saveMap(m); this.library = await db.listMaps(); return true; }))) return;
     this.load(m);
-    this.notify('The version is now a map of its own');
+    this.notify(t('The version is now a map of its own'));
   }
 
   /** Compare the current map with one of its saved versions. */
@@ -572,10 +575,10 @@ class Workspace {
         result.propositions[o] = m.ref;
         if (m.reason) result.notes[o] = m.reason;
       }
-      if (!concepts.size && !props.size) this.notify('The model found no further matches.');
+      if (!concepts.size && !props.size) this.notify(t('The model found no further matches.'));
       this.llmMatch = { refId, key, result, rejected: [] };
       if (!Object.keys(result.concepts).length && !Object.keys(result.propositions).length) {
-        this.notify('The model found no additional matches.');
+        this.notify(t('The model found no additional matches.'));
       }
     } catch (e) {
       this.llmError = (e as Error).message;
@@ -591,11 +594,16 @@ class Workspace {
   // --- Replay of how the map changed ------------------------------------------------
   /** Label of a replay step. */
   stepLabel(k: ReplayKey, short = false) {
-    if (k === 'now') return 'Now';
+    if (k === 'now') return t('Now');
     // Show seconds when another step falls in the same minute.
     const sameMinute = (this.replay?.keys ?? []).some((o) => o !== k && o !== 'now' && Math.floor(o / 60000) === Math.floor(k / 60000));
-    const time = { hour: '2-digit', minute: '2-digit', ...(sameMinute ? { second: '2-digit' } : {}) } as const;
-    return new Date(k).toLocaleString([], short ? { month: 'short', day: 'numeric', ...time } : { year: 'numeric', month: 'short', day: 'numeric', ...time });
+    const time: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', ...(sameMinute ? { second: '2-digit' } : {}) };
+    return fmtDate(k, short ? { month: 'short', day: 'numeric', ...time } : { year: 'numeric', month: 'short', day: 'numeric', ...time });
+  }
+
+  /** Name of a saved version, in the interface language. */
+  versionLabel(v: db.Version) {
+    return `${tn(v.map.nodes.length, '{n} concept', '{n} concepts')}, ${tn(v.map.edges.length, '{n} link', '{n} links')}`;
   }
 
   /** Start (or change) a replay through these steps, e.g. [version.at, 'now']. */
@@ -613,7 +621,7 @@ class Workspace {
       .filter((k) => k === 'now' || this.versions.some((v) => v.at === k))
       .sort((a, b) => (a === 'now' ? Infinity : a) - (b === 'now' ? Infinity : b));
     if (sorted.length < 2) {
-      this.notify('Choose at least two steps to replay.');
+      this.notify(t('Choose at least two steps to replay.'));
       if (!this.replay) this.endReplay();
       return;
     }
@@ -864,7 +872,7 @@ class Workspace {
           : n,
       );
     } catch {
-      this.notify('Could not read this image.');
+      this.notify(t('Could not read this image.'));
     }
   }
 
@@ -1180,7 +1188,7 @@ class Workspace {
       const sizes = new Map(this.concepts.map((n) => [n.id, { w: n.measured?.width ?? 120, h: n.measured?.height ?? 40 }]));
       return download(`${name}.cxl`, toCxl(m, sizes), 'application/xml');
     }
-    if (!this.concepts.length || !this.flow) return this.notify('The map is empty.');
+    if (!this.concepts.length || !this.flow) return this.notify(t('The map is empty.'));
     const b = this.flow.getNodesBounds(this.concepts);
     const pad = 90;
     const width = Math.ceil(b.width + pad * 2);
@@ -1214,7 +1222,7 @@ class Workspace {
       if (settings !== this.llm) return; // settings changed meanwhile
       this.models = models;
       this.modelStatus = 'ok';
-      this.modelError = models.length ? '' : 'Connected, but no models are installed. Run e.g. “ollama pull qwen3:8b”.';
+      this.modelError = models.length ? '' : t('Connected, but no models are installed. Run e.g. “ollama pull qwen3:8b”.');
       // Pick an installed model if the configured one is not available.
       if (models.length && !models.includes(this.llm.model)) {
         this.llm = { ...this.llm, model: models[0] };
@@ -1225,9 +1233,11 @@ class Workspace {
       this.models = null;
       this.modelStatus = 'error';
       const msg = (e as Error).message;
-      this.modelError = /fetch|network|timeout|502|503|504|500/i.test(msg)
-        ? `No LLM server reachable at ${settings.baseUrl}. Is Ollama running?`
-        : msg;
+      this.modelError = !/fetch|network|timeout|load failed|404|502|503|504|500/i.test(msg)
+        ? msg
+        : HAS_PROXY || !settings.baseUrl.startsWith(LOCAL_OLLAMA.slice(0, 22))
+          ? t('No language model reachable at {url}. Is Ollama running?', { url: settings.baseUrl })
+          : t('No language model found on this computer. The assistant needs Ollama, started so that this site may use it: {cmd}', { cmd: `OLLAMA_ORIGINS=${location.origin} ollama serve` });
     }
   }
 }

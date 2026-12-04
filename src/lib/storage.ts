@@ -1,5 +1,6 @@
 import { createStore, del, get, set, setMany, type UseStore } from 'idb-keyval';
 import { uid, type ConceptMap } from './model';
+import { t } from './i18n.svelte';
 
 // Local-only persistence in the browser (IndexedDB). Every profile gets its
 // own database. Nothing is sent to a server: profiles can be moved between
@@ -14,7 +15,7 @@ const LEGACY_DB = 'conceptmappr'; // maps created before users existed
 let store: UseStore | null = null;
 let storeDb = '';
 const cur = () => {
-  if (!store) throw new Error('No profile is open.');
+  if (!store) throw new Error(t('No profile is open.'));
   return store;
 };
 
@@ -39,7 +40,7 @@ export async function listUsers(): Promise<User[]> {
   const legacy = await get<MapSummary[]>('index', ls);
   await closeStore(ls);
   if (!legacy?.length) return [];
-  const users = [{ id: uid('u'), name: 'Me', color: COLORS[0], createdAt: Date.now(), db: LEGACY_DB }];
+  const users = [{ id: uid('u'), name: t('Me'), color: COLORS[0], createdAt: Date.now(), db: LEGACY_DB }];
   await set('users', users, usersStore);
   return users;
 }
@@ -181,15 +182,15 @@ export async function importProfile(text: string): Promise<User> {
   try {
     b = JSON.parse(text);
   } catch {
-    throw new Error('This is not a ConceptMappR profile backup.');
+    throw new Error(t('This is not a ConceptMappR profile backup.'));
   }
   if (b?.format !== 'conceptmappr-profile' || !Array.isArray(b.maps)) {
-    if ((b as unknown as ConceptMap)?.format === 'conceptmappr') throw new Error('This is a single exported map, not a profile backup. Open a profile and use Import… in the map library to add it.');
-    throw new Error('This is not a ConceptMappR profile backup.');
+    if ((b as unknown as ConceptMap)?.format === 'conceptmappr') throw new Error(t('This is a single exported map, not a profile backup. Open a profile and use Import… in the map library to add it.'));
+    throw new Error(t('This is not a ConceptMappR profile backup.'));
   }
   const maps = b.maps.filter(isMap);
   const users = await listUsers();
-  const base = String(b.profile?.name || 'Restored profile').trim().slice(0, 40);
+  const base = String(b.profile?.name || t('Restored profile')).trim().slice(0, 40);
   let name = base;
   for (let i = 2; users.some((u) => u.name === name); i++) name = `${base} (${i})`;
 
@@ -234,8 +235,8 @@ export async function requestPersistence() {
 export function storageError(e: unknown): string {
   const name = (e as Error)?.name ?? '';
   if (name === 'QuotaExceededError' || /quota/i.test(String((e as Error)?.message)))
-    return 'The browser storage for this site is full. Remove large images or maps you no longer need, and download a backup of your profile.';
+    return t('The browser storage for this site is full. Remove large images or maps you no longer need, and download a backup of your profile.');
   if (name === 'InvalidStateError' || name === 'SecurityError')
-    return 'This browser does not allow this site to store data (for example in some private windows).';
-  return `The browser refused to store the data (${(e as Error)?.message || name || 'unknown error'}).`;
+    return t('This browser does not allow this site to store data (for example in some private windows).');
+  return t('The browser refused to store the data ({msg}).', { msg: (e as Error)?.message || name || '?' });
 }

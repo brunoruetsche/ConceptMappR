@@ -1,5 +1,6 @@
 import type { ConceptMap, Direction, LinkData } from './model';
 import { DEFAULT_LINK, DEFAULT_NODE, emptyMap, nodeText, uid } from './model';
+import { t } from './i18n.svelte';
 
 // ---------------------------------------------------------------------------
 // Import — same formats as readFiles()/readCXL() in functions.R, plus the
@@ -15,14 +16,14 @@ export async function importFile(file: File): Promise<Imported> {
   if (ext === 'json') return { map: parseJson(text), needsLayout: false };
   if (ext === 'cxl') return parseCxl(text, title);
   if (ext === 'csv' || ext === 'tsv' || ext === 'txt') return { map: parseTable(text, title), needsLayout: true };
-  throw new Error(`Unsupported file type: .${ext}`);
+  throw new Error(t('Unsupported file type: .{ext}', { ext: ext ?? '' }));
 }
 
 function parseJson(text: string): ConceptMap {
   const m = JSON.parse(text) as ConceptMap;
   if ((m as { format?: string }).format === 'conceptmappr-profile')
-    throw new Error('this is a profile backup (all maps of a profile). Restore it on the profile screen: profile menu → Switch profile → Restore a profile from a backup file.');
-  if (m.format !== 'conceptmappr' || !Array.isArray(m.nodes)) throw new Error('Not a ConceptMappR JSON file');
+    throw new Error(t('this is a profile backup (all maps of a profile). Restore it on the profile screen: profile menu → Switch profile → Restore a profile from a backup file.'));
+  if (m.format !== 'conceptmappr' || !Array.isArray(m.nodes)) throw new Error(t('Not a ConceptMappR JSON file'));
   return { ...m, id: uid('map'), updatedAt: Date.now() };
 }
 
@@ -91,7 +92,7 @@ const rgbToHex = (rgba: string | null) => {
 /** CmapTools CXL: concepts and linking phrases joined by connections. */
 export function parseCxl(text: string, title: string): Imported {
   const doc = new DOMParser().parseFromString(text, 'application/xml');
-  if (doc.querySelector('parsererror')) throw new Error('Invalid CXL (XML) file');
+  if (doc.querySelector('parsererror')) throw new Error(t('Invalid CXL (XML) file'));
   const all = (tag: string) => Array.from(doc.getElementsByTagNameNS('*', tag));
   const map = emptyMap(doc.getElementsByTagNameNS('*', 'title')[0]?.textContent?.trim() || title);
   const clean = (s: string | null) => (s ?? '').replace(/\?{4}/g, '').replace(/\s+/g, ' ').trim();

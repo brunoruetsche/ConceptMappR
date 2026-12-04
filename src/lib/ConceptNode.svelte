@@ -14,6 +14,7 @@
   const imageOnly = $derived(!!data.image && data.imageMode !== 'caption');
   const points = $derived(data.shape === 'diamond' ? '50,1 99,50 50,99 1,50' : '14,1 86,1 99,50 86,99 14,99 1,50');
   const sides = [Position.Top, Position.Right, Position.Bottom, Position.Left];
+  import { t } from './i18n.svelte';
 </script>
 
 <div
@@ -48,7 +49,7 @@
         <InlineEditor
           multiline
           value={data.label}
-          placeholder="Concept"
+          placeholder={t('Concept')}
           style="font-size:{data.fontSize}px;color:var(--text)"
           ondone={(v) => {
             if (v !== null) app.updateNodes([id], { label: v.trim() });
@@ -58,7 +59,7 @@
       {:else if data.label}
         {data.label}
       {:else if !data.image}
-        <span class="placeholder">Double-click to name</span>
+        <span class="placeholder">{t('Double-click to name')}</span>
       {/if}
     </div>
   {/if}
@@ -67,10 +68,10 @@
 
   {#if proposal}
     <div class="relabel-chip nodrag" title={proposal.rationale}>
-      <span class="relabel-hint">Suggested:</span> <b>{proposal.label}</b>
+      <span class="relabel-hint">{t('Suggested:')}</span> <b>{proposal.label}</b>
       <span class="ghost-actions inline">
-        <button title="Use this text" onclick={(e) => { e.stopPropagation(); app.acceptRelabel(id); }}>✓</button>
-        <button title="Keep my text" onclick={(e) => { e.stopPropagation(); app.rejectRelabel(id); }}>✕</button>
+        <button title={t('Use this text')} onclick={(e) => { e.stopPropagation(); app.acceptRelabel(id); }}>✓</button>
+        <button title={t('Keep my text')} onclick={(e) => { e.stopPropagation(); app.rejectRelabel(id); }}>✕</button>
       </span>
     </div>
   {/if}

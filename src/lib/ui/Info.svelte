@@ -8,8 +8,9 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { t } from '../i18n.svelte';
 
-  let { label = 'More information', children }: { label?: string; children: Snippet } = $props();
+  let { label = t('More information'), children }: { label?: string; children: Snippet } = $props();
   let open = $state(false);
   let root: HTMLElement;
 

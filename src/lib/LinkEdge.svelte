@@ -22,6 +22,7 @@
   const proposal = $derived(app.relabels[id]);
   const fade = $derived(app.replayFade[id]);
   const replayColor = $derived(fade?.kind === 'added' ? '#16a34a' : fade?.kind === 'removed' ? '#e11d48' : fade?.kind === 'changed' ? '#d97706' : null);
+  import { t } from './i18n.svelte';
 </script>
 
 {#if geo && data}
@@ -49,7 +50,7 @@
         {#if editing}
           <InlineEditor
             value={data.label}
-            placeholder="linking phrase"
+            placeholder={t('linking phrase')}
             style="font-size:{data.fontSize}px"
             ondone={(v) => {
               if (v !== null) app.updateEdges([id], { label: v.trim() });
@@ -57,15 +58,15 @@
             }}
           />
         {:else}
-          {data.label || 'add linking phrase'}
+          {data.label || t('add linking phrase')}
         {/if}
       </div>
       {#if proposal}
         <div class="relabel-chip edge nodrag nopan" title={proposal.rationale}>
-          <span class="relabel-hint">Suggested:</span> <b>{proposal.label}</b>
+          <span class="relabel-hint">{t('Suggested:')}</span> <b>{proposal.label}</b>
           <span class="ghost-actions inline">
-            <button title="Use this text" onclick={(e) => { e.stopPropagation(); app.acceptRelabel(id); }}>✓</button>
-            <button title="Keep my text" onclick={(e) => { e.stopPropagation(); app.rejectRelabel(id); }}>✕</button>
+            <button title={t('Use this text')} onclick={(e) => { e.stopPropagation(); app.acceptRelabel(id); }}>✓</button>
+            <button title={t('Keep my text')} onclick={(e) => { e.stopPropagation(); app.rejectRelabel(id); }}>✕</button>
           </span>
         </div>
       {/if}

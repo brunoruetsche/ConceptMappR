@@ -45,6 +45,7 @@
     }
     app.addLinkedNode(state.fromNode.id, flow.screenToFlowPosition({ x: pt.clientX, y: pt.clientY }));
   };
+  import { t, tn } from './i18n.svelte';
 </script>
 
 <div
@@ -99,11 +100,11 @@
 
   {#if !app.meta && !app.loading}
     <div class="empty-maps">
-      <h2>No maps yet</h2>
-      <p>Create a new concept map, or import one (CSV, TSV, TXT, CXL or JSON).</p>
+      <h2>{t('No maps yet')}</h2>
+      <p>{t('Create a new concept map, or import one (CSV, TSV, TXT, CXL or JSON).')}</p>
       <div class="row">
-        <button class="btn primary" onclick={() => app.newMap()}>+ New map</button>
-        <button class="btn" onclick={() => importInput?.click()}>Import…</button>
+        <button class="btn primary" onclick={() => app.newMap()}>+ {t('New map')}</button>
+        <button class="btn" onclick={() => importInput?.click()}>{t('Import…')}</button>
       </div>
       <input
         bind:this={importInput}
@@ -115,7 +116,7 @@
       />
     </div>
   {:else if app.concepts.length === 0 && !app.replay}
-    <div class="empty-hint"><p><b>Double-click</b> anywhere to add your first concept,<br />or import a file from the sidebar.</p></div>
+    <div class="empty-hint"><p>{@html t('<b>Double-click</b> anywhere to add your first concept,<br />or import a file from the sidebar.')}</p></div>
   {/if}
   {#if app.replay}
     {@const r = app.replay}
@@ -124,21 +125,21 @@
     <div class="replay-bar">
       <div class="replay-head">
         <strong>
-          {#if n > 1}<span class="muted">Step {seg + 1} of {n} ·</span>{' '}{/if}{app.stepLabel(r.keys[seg])} → {app.stepLabel(r.keys[seg + 1])}
+          {#if n > 1}<span class="muted">{t('Step {i} of {n}', { i: seg + 1, n })} ·</span>{' '}{/if}{app.stepLabel(r.keys[seg])} → {app.stepLabel(r.keys[seg + 1])}
         </strong>
         <span class="replay-legend">
-          <span class="lg added">+{c.added} new</span>
-          <span class="lg removed">−{c.removed} removed</span>
-          <span class="lg changed">{c.changed} edited</span>
-          <span class="lg">{c.moved} moved</span>
-          <span class="lg">{c.links} link change{c.links === 1 ? '' : 's'}</span>
+          <span class="lg added">+{t('{n} new', { n: c.added })}</span>
+          <span class="lg removed">−{t('{n} removed', { n: c.removed })}</span>
+          <span class="lg changed">{t('{n} edited', { n: c.changed })}</span>
+          <span class="lg">{t('{n} moved', { n: c.moved })}</span>
+          <span class="lg">{tn(c.links, '{n} link change', '{n} link changes')}</span>
         </span>
       </div>
       <div class="replay-controls">
         <div class="replay-buttons">
-          <button class="btn small icon" title="Previous step (←)" aria-label="Previous step" disabled={r.t <= 0} onclick={() => app.stepReplay(-1)}>⏮</button>
-          <button class="btn small play" onclick={() => (r.playing ? app.pauseReplay() : app.playReplay())}>{r.playing ? 'Pause' : r.t >= 1 ? 'Replay' : 'Play'}</button>
-          <button class="btn small icon" title="Next step (→)" aria-label="Next step" disabled={r.t >= 1} onclick={() => app.stepReplay(1)}>⏭</button>
+          <button class="btn small icon" title={t('Previous step (←)')} aria-label={t('Previous step')} disabled={r.t <= 0} onclick={() => app.stepReplay(-1)}>⏮</button>
+          <button class="btn small play" onclick={() => (r.playing ? app.pauseReplay() : app.playReplay())}>{r.playing ? t('Pause') : r.t >= 1 ? t('Replay') : t('Play')}</button>
+          <button class="btn small icon" title={t('Next step (→)')} aria-label={t('Next step')} disabled={r.t >= 1} onclick={() => app.stepReplay(1)}>⏭</button>
         </div>
         <div class="replay-track">
           <input
@@ -147,7 +148,7 @@
             max="1"
             step="0.001"
             value={r.t}
-            aria-label="Position in the replay"
+            aria-label={t('Position in the replay')}
             oninput={(e) => { app.pauseReplay(); app.setReplayT(+e.currentTarget.value); }}
           />
           <div class="replay-ticks">
@@ -156,17 +157,17 @@
                 class="tick"
                 class:passed={r.t * n >= i - 0.001}
                 style:left="{(i / n) * 100}%"
-                title="Jump to {app.stepLabel(k)}"
+                title={t('Jump to {step}', { step: app.stepLabel(k) })}
                 onclick={() => { app.pauseReplay(); app.setReplayT(i / n); }}
               >{app.stepLabel(k, true)}</button>
             {/each}
           </div>
         </div>
         <div class="menu-wrap">
-          <button class="btn small" onclick={() => (stepsOpen = !stepsOpen)} aria-expanded={stepsOpen}>Steps ({r.keys.length}) ▾</button>
+          <button class="btn small" onclick={() => (stepsOpen = !stepsOpen)} aria-expanded={stepsOpen}>{t('Steps')} ({r.keys.length}) ▾</button>
           {#if stepsOpen}
             <div class="menu right steps-menu" role="menu" tabindex="-1" onmouseleave={() => (stepsOpen = false)}>
-              <p class="menu-hint">Animate through these steps, oldest first.</p>
+              <p class="menu-hint">{t('Animate through these steps, oldest first.')}</p>
               {#each [...app.versions].reverse() as v (v.at)}
                 <label class="check">
                   <input
@@ -174,7 +175,7 @@
                     checked={r.keys.includes(v.at)}
                     onchange={(e) => app.startReplay(e.currentTarget.checked ? [...r.keys, v.at] : r.keys.filter((k) => k !== v.at))}
                   />
-                  <span>{app.stepLabel(v.at)}{" "}<small class="muted">· {v.name}</small></span>
+                  <span>{app.stepLabel(v.at)}{" "}<small class="muted">· {app.versionLabel(v)}</small></span>
                 </label>
               {/each}
               <label class="check">
@@ -183,19 +184,19 @@
                   checked={r.keys.includes('now')}
                   onchange={(e) => app.startReplay(e.currentTarget.checked ? [...r.keys, 'now'] : r.keys.filter((k) => k !== 'now'))}
                 />
-                <span>Now <small class="muted">· the current map</small></span>
+                <span>{t('Now')} <small class="muted">· {t('the current map')}</small></span>
               </label>
             </div>
           {/if}
         </div>
-        <button class="btn small primary" onclick={() => app.endReplay()}>Done</button>
+        <button class="btn small primary" onclick={() => app.endReplay()}>{t('Done')}</button>
       </div>
     </div>
   {/if}
   {#if app.ghostCount > 0}
     <div class="ghost-bar">
-      {app.ghostCount} suggestion{app.ghostCount > 1 ? 's' : ''} on the map — accept with ✓, dismiss with ✕
-      <button class="btn small" onclick={() => app.clearGhosts()}>Dismiss all</button>
+      {tn(app.ghostCount, '{n} suggestion on the map — accept with ✓, dismiss with ✕', '{n} suggestions on the map — accept with ✓, dismiss with ✕')}
+      <button class="btn small" onclick={() => app.clearGhosts()}>{t('Dismiss all')}</button>
     </div>
   {/if}
 </div>

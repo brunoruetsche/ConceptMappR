@@ -1,11 +1,14 @@
 import type { ConceptMap } from './model';
 import { nodeText } from './model';
+import { t } from './i18n.svelte';
 
 // ---------------------------------------------------------------------------
 // LLM client for any OpenAI-compatible endpoint (Ollama, vLLM, llama.cpp,
-// a Swiss-hosted provider, …). By default requests go to /llm, which the Vite
-// dev server proxies to LLM_TARGET (default http://localhost:11434 = Ollama),
-// so nothing leaves the machine.
+// a Swiss-hosted provider, …). In development requests go to /llm, which the
+// Vite dev server proxies to LLM_TARGET (default http://localhost:11434 =
+// Ollama). The published app (static hosting, no proxy) talks to Ollama on the
+// visitor's own computer directly; Ollama must allow the site's origin
+// (OLLAMA_ORIGINS). Either way nothing leaves the machine.
 // ---------------------------------------------------------------------------
 
 export type LlmSettings = {
@@ -17,13 +20,23 @@ export type LlmSettings = {
   thinking: boolean;
 };
 
+/** Ollama on the visitor's own computer, for the published app. */
+export const LOCAL_OLLAMA = 'http://localhost:11434/v1';
+/** True when the /llm proxy of the dev server is there. */
+export const HAS_PROXY = import.meta.env.DEV;
+
 export const DEFAULT_LLM: LlmSettings = {
-  baseUrl: '/llm/v1',
+  baseUrl: HAS_PROXY ? '/llm/v1' : LOCAL_OLLAMA,
   model: 'llama3.1:8b',
   apiKey: '',
   style: 'socratic',
   thinking: false,
 };
+
+/** Settings saved by another setup (e.g. the dev proxy path) that cannot work here. */
+export function usableSettings(s: LlmSettings): LlmSettings {
+  return !HAS_PROXY && s.baseUrl.startsWith('/') ? { ...s, baseUrl: LOCAL_OLLAMA } : s;
+}
 
 export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 
@@ -82,7 +95,7 @@ function headers(s: LlmSettings) {
 /** Models offered by the endpoint (OpenAI-compatible GET /models; Ollama, vLLM, …). */
 export async function listModels(s: LlmSettings): Promise<string[]> {
   const res = await fetch(`${s.baseUrl.replace(/\/$/, '')}/models`, { headers: headers(s), signal: AbortSignal.timeout(5000) });
-  if (!res.ok) throw new Error(`The server answered ${res.status}.`);
+  if (!res.ok) throw new Error(t('The server answered {status}.', { status: res.status }));
   const json = await res.json();
   return ((json.data ?? []) as { id: string }[]).map((m) => m.id).sort((a, b) => a.localeCompare(b));
 }
@@ -95,7 +108,7 @@ export async function streamChat(
   signal?: AbortSignal,
 ): Promise<string> {
   const res = await complete(s, { model: s.model, messages, stream: true, temperature: 0.3 }, signal);
-  if (!res.ok || !res.body) throw new Error(`LLM request failed (${res.status}): ${await res.text().catch(() => '')}`);
+  if (!res.ok || !res.body) throw new Error(`${t('The language model request failed ({status}).', { status: res.status })} ${await res.text().catch(() => '')}`);
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -173,7 +186,7 @@ export async function suggest(s: LlmSettings, system: string, focus?: string): P
     ],
     response_format: { type: 'json_schema', json_schema: { name: 'suggestions', schema: SUGGESTION_SCHEMA } },
   });
-  if (!res.ok) throw new Error(`LLM request failed (${res.status}): ${await res.text().catch(() => '')}`);
+  if (!res.ok) throw new Error(`${t('The language model request failed ({status}).', { status: res.status })} ${await res.text().catch(() => '')}`);
   const content: string = (await res.json()).choices?.[0]?.message?.content ?? '';
   return parseSuggestions(content);
 }
@@ -181,7 +194,7 @@ export async function suggest(s: LlmSettings, system: string, focus?: string): P
 export function parseSuggestions(content: string): Suggestion[] {
   const start = content.indexOf('{');
   const end = content.lastIndexOf('}');
-  if (start < 0 || end < 0) throw new Error('The model did not return JSON.');
+  if (start < 0 || end < 0) throw new Error(t('The model did not return JSON.'));
   const parsed = JSON.parse(content.slice(start, end + 1));
   const list: Record<string, string>[] = Array.isArray(parsed.suggestions) ? parsed.suggestions : [];
   return list.filter((x) => {
@@ -264,11 +277,11 @@ async function choose(s: LlmSettings, what: string, learner: Item[], reference: 
     messages: [{ role: 'user', content: prompt }],
     response_format: { type: 'json_schema', json_schema: { name: 'matches', schema } },
   });
-  if (!res.ok) throw new Error(`LLM request failed (${res.status}): ${await res.text().catch(() => '')}`);
+  if (!res.ok) throw new Error(`${t('The language model request failed ({status}).', { status: res.status })} ${await res.text().catch(() => '')}`);
   const content: string = (await res.json()).choices?.[0]?.message?.content ?? '';
   const a = content.indexOf('{');
   const b = content.lastIndexOf('}');
-  if (a < 0 || b < 0) throw new Error('The model did not return JSON.');
+  if (a < 0 || b < 0) throw new Error(t('The model did not return JSON.'));
   const parsed = JSON.parse(content.slice(a, b + 1)) as { matches?: { learner?: string; reference?: string; reason?: string }[] };
   const used = new Set<string>();
   for (const m of parsed.matches ?? []) {

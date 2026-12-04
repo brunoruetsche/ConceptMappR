@@ -131,24 +131,14 @@
 .login-card { border-radius: 26px; }
 .toast { background: var(--ink); border-radius: 14px; }
 
-/* ---------- Palette picker (preview only) ---------- */
-.design-picker {
-  position: fixed;
-  left: 14px;
-  bottom: 14px;
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  box-shadow: var(--shadow-lg);
-  font-size: 12px;
-}
-.design-picker .dp-label { padding: 0 6px 0 10px; color: var(--muted); }
-.design-picker button { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; border-radius: 999px; padding: 4px 10px 4px 5px; color: var(--text-2); }
-.design-picker button:hover { background: var(--subtle); }
-.design-picker button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.design-picker .sw { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+/* ---------- Palette picker (View menu, preview only) ---------- */
+.palette-row { display: flex; gap: 8px; padding: 6px 10px 8px; }
+.menu .palette-sw { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: none; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); }
+.menu .palette-sw:hover { background-color: inherit; transform: scale(1.1); }
+.menu .palette-sw.active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+
+/* ---------- Language switch (profile screen) ---------- */
+.lang-switch { position: fixed; top: 16px; right: 16px; display: flex; gap: 2px; padding: 3px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 999px; backdrop-filter: blur(10px); }
+.lang-switch button { border: none; background: none; border-radius: 999px; padding: 4px 11px; font-size: 12px; color: var(--muted); }
+.lang-switch button:hover { color: var(--text); }
+.lang-switch button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }

@@ -10,6 +10,7 @@
   const from = useInternalNode(() => ({ id: source }));
   const to = useInternalNode(() => ({ id: target }));
   const geo = $derived(from.current && to.current ? floatingPath(from.current, to.current, false) : null);
+  import { t } from './i18n.svelte';
 </script>
 
 {#if geo && data}
@@ -24,8 +25,8 @@
     <div class={['link-label', 'ghost-label', `origin-${data.origin}`, 'nodrag', 'nopan', { selected }]} title={data.rationale}>
       {data.label || '(link)'}
       <span class="ghost-actions inline">
-        <button title="Add to my map" onclick={() => app.acceptGhost(id)}>✓</button>
-        <button title="Dismiss" onclick={() => app.rejectGhost(id)}>✕</button>
+        <button title={t('Add to my map')} onclick={() => app.acceptGhost(id)}>✓</button>
+        <button title={t('Dismiss')} onclick={() => app.rejectGhost(id)}>✕</button>
       </span>
     </div>
   </EdgeLabel>

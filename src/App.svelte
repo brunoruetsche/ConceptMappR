@@ -12,13 +12,14 @@
   import AssistantPanel from './lib/panels/AssistantPanel.svelte';
   import Login from './lib/Login.svelte';
   import Logo from './lib/ui/Logo.svelte';
+  import { LANGS, lang, setLang, t, tn } from './lib/i18n.svelte';
 
   let canvas = $state<ReturnType<typeof Canvas>>();
   let menu = $state<null | 'layout' | 'view' | 'export' | 'user'>(null);
 
-  const tabs: [Panel, string][] = [['style', 'Properties'], ['analyze', 'Analyze'], ['compare', 'Compare'], ['assistant', 'Assistant']];
+  const tabs = $derived<[Panel, string][]>([['style', t('Properties')], ['analyze', t('Analyze')], ['compare', t('Compare')], ['assistant', t('Assistant')]]);
   const styles = Object.entries(CANVAS_STYLES) as [CanvasStyle, (typeof CANVAS_STYLES)[CanvasStyle]][];
-  const layouts: [LayoutKind, string][] = [['organic', 'Organic'], ['hierarchical', 'Hierarchical (top-down)'], ['grid', 'Grid']];
+  const layouts = $derived<[LayoutKind, string][]>([['organic', t('Organic')], ['hierarchical', t('Hierarchical (top-down)')], ['grid', t('Grid')]]);
 
   // Keep "Show on map" suggestions in sync with the comparison settings.
   $effect(() => {
@@ -45,7 +46,7 @@
     return () => clearTimeout(t);
   });
 
-  // Colour palette preview (temporary): try several palettes, remembered in this browser.
+  // Colour palette preview (temporary, View menu): try several palettes, remembered in this browser.
   const PALETTES = [['ocean', 'Ocean', '#2563eb'], ['plum', 'Plum', '#7c3aed'], ['coral', 'Coral', '#e0533a'], ['citrus', 'Citrus', '#4f46e5'], ['mint', 'Mint', '#0d9488']] as const;
   let palette = $state((() => { try { return localStorage.getItem('conceptmappr:palette') ?? 'ocean'; } catch { return 'ocean'; } })());
   $effect(() => {
@@ -62,7 +63,7 @@
     const since = u.lastBackup ?? 0;
     return app.library.some((m) => m.updatedAt > since) && Date.now() - (u.lastBackup ?? u.createdAt) > 7 * DAY;
   });
-  const backupLabel = $derived(backupAge === null ? 'never' : backupAge === 0 ? 'today' : backupAge === 1 ? 'yesterday' : `${backupAge} days ago`);
+  const backupLabel = $derived(backupAge === null ? t('never') : backupAge === 0 ? t('today') : backupAge === 1 ? t('yesterday') : t('{n} days ago', { n: backupAge }));
 
   function onbeforeunload(e: BeforeUnloadEvent) {
     app.flush();
@@ -76,7 +77,7 @@
   // Storage errors nobody caught: show them instead of failing silently.
   function onunhandledrejection(e: PromiseRejectionEvent) {
     const err = e.reason as Error | undefined;
-    app.notify(`Something went wrong: ${err?.message || String(e.reason)}`, true);
+    app.notify(t('Something went wrong: {msg}', { msg: err?.message || String(e.reason) }), true);
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -108,29 +109,29 @@
   <Login />
 {:else}
 {#if app.loading}
-  <div class="loading">Loading…</div>
+  <div class="loading">{t('Loading…')}</div>
 {/if}
 
 <div class="app" class:no-sidebar={!app.sidebar} hidden={app.loading}>
   <header class="topbar">
-    <button class="icon-btn" title="Toggle map library" onclick={() => (app.sidebar = !app.sidebar)}>☰</button>
+    <button class="icon-btn" title={t('Show or hide the map library')} onclick={() => (app.sidebar = !app.sidebar)}>☰</button>
     <span class="brand" title="ConceptMappR"><Logo size={26} /></span>
     {#if app.meta}
-      <input class="title-input" aria-label="Map title" value={app.meta.title} oninput={(e) => app.setMeta({ title: e.currentTarget.value })} />
+      <input class="title-input" aria-label={t('Map title')} value={app.meta.title} oninput={(e) => app.setMeta({ title: e.currentTarget.value })} />
     {/if}
     {#if app.meta}
     <span
       class="save-state {app.saveState}"
-      title={app.saveState === 'error' ? app.saveError : 'Maps are stored in this browser on this device only, not on a server.'}
-    >{app.saveState === 'saving' ? 'Saving…' : app.saveState === 'error' ? 'Not saved' : 'Saved in this browser'}</span>
+      title={app.saveState === 'error' ? app.saveError : t('Maps are stored in this browser on this device only, not on a server.')}
+    >{app.saveState === 'saving' ? t('Saving…') : app.saveState === 'error' ? t('Not saved') : t('Saved in this browser')}</span>
     {/if}
     <div class="toolbar">
       {#if app.meta && !app.replay}
-      <button class="btn" title="Add concept (N)" onclick={() => canvas && app.addNodeAt(canvas.center())}>+ Concept</button>
-      <button class="icon-btn" title="Undo (⌘/Ctrl Z)" onclick={() => app.undo()}>↶</button>
-      <button class="icon-btn" title="Redo (⇧⌘/Ctrl Z)" onclick={() => app.redo()}>↷</button>
+      <button class="btn" title={t('Add concept (N)')} onclick={() => canvas && app.addNodeAt(canvas.center())}>+ {t('Concept')}</button>
+      <button class="icon-btn" title={t('Undo (⌘/Ctrl Z)')} onclick={() => app.undo()}>↶</button>
+      <button class="icon-btn" title={t('Redo (⇧⌘/Ctrl Z)')} onclick={() => app.redo()}>↷</button>
       <div class="menu-wrap">
-        <button class="btn" onclick={() => (menu = menu === 'layout' ? null : 'layout')}>Layout ▾</button>
+        <button class="btn" onclick={() => (menu = menu === 'layout' ? null : 'layout')}>{t('Layout')} ▾</button>
         {#if menu === 'layout'}
           <div class="menu" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
             {#each layouts as [kind, label] (kind)}
@@ -141,58 +142,73 @@
       </div>
       {/if}
       <div class="menu-wrap">
-        <button class="btn" onclick={() => (menu = menu === 'view' ? null : 'view')}>View ▾</button>
+        <button class="btn" onclick={() => (menu = menu === 'view' ? null : 'view')}>{t('View')} ▾</button>
         {#if menu === 'view'}
           <div class="menu" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
+            <span class="menu-group">{t('Canvas')}</span>
             {#each styles as [key, s] (key)}
               <button class="menu-check" role="menuitemradio" aria-checked={app.canvasStyle === key} onclick={() => { menu = null; app.setCanvasStyle(key); }}>
                 <span class="check-mark">{app.canvasStyle === key ? '✓' : ''}</span>
-                <span><span class="menu-label">{s.label}</span><span class="menu-hint">{s.hint}</span></span>
+                <span><span class="menu-label">{t(s.label)}</span><span class="menu-hint">{t(s.hint)}</span></span>
               </button>
             {/each}
+            <hr />
+            <span class="menu-group">{t('App colors (preview)')}</span>
+            <div class="palette-row" role="radiogroup" aria-label={t('App colors (preview)')}>
+              {#each PALETTES as [key, label, color] (key)}
+                <button class="palette-sw" class:active={palette === key} role="radio" aria-checked={palette === key} title={t(label)} aria-label={t(label)} onclick={() => (palette = key)} style:background={color}></button>
+              {/each}
+            </div>
           </div>
         {/if}
       </div>
       {#if app.meta && !app.replay}
       <div class="menu-wrap">
-        <button class="btn" onclick={() => (menu = menu === 'export' ? null : 'export')}>Export ▾</button>
+        <button class="btn" onclick={() => (menu = menu === 'export' ? null : 'export')}>{t('Export')} ▾</button>
         {#if menu === 'export'}
           <div class="menu right export-menu" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
-            <div class="menu-info"><strong>Export this map</strong>Save the open map as a file, to use elsewhere or send to someone.</div>
-            <span class="menu-group">Picture</span>
-            <button onclick={() => { menu = null; app.exportAs('png'); }}>Image (PNG)</button>
-            <button onclick={() => { menu = null; app.exportAs('svg'); }}>Vector image (SVG)</button>
-            <span class="menu-group">Data</span>
+            <div class="menu-info"><strong>{t('Export this map')}</strong>{t('Save the open map as a file, to use elsewhere or send to someone.')}</div>
+            <span class="menu-group">{t('Picture')}</span>
+            <button onclick={() => { menu = null; app.exportAs('png'); }}>{t('Image (PNG)')}</button>
+            <button onclick={() => { menu = null; app.exportAs('svg'); }}>{t('Vector image (SVG)')}</button>
+            <span class="menu-group">{t('Data')}</span>
             <button onclick={() => { menu = null; app.exportAs('json'); }}>
-              <span class="menu-label">ConceptMappR map (JSON)</span><span class="menu-hint">Open again with Import…</span>
+              <span class="menu-label">{t('ConceptMappR map (JSON)')}</span><span class="menu-hint">{t('Open again with Import…')}</span>
             </button>
             <button onclick={() => { menu = null; app.exportAs('cxl'); }}>CmapTools (CXL)</button>
-            <button onclick={() => { menu = null; app.exportAs('csv'); }}>Edge list (CSV)</button>
+            <button onclick={() => { menu = null; app.exportAs('csv'); }}>{t('Edge list (CSV)')}</button>
             <hr />
             <button class="menu-aside" onclick={() => { menu = 'user'; }}>
-              <span class="menu-label">Back up all maps instead…</span><span class="menu-hint">The profile backup is in the profile menu</span>
+              <span class="menu-label">{t('Back up all maps instead…')}</span><span class="menu-hint">{t('The profile backup is in the profile menu')}</span>
             </button>
           </div>
         {/if}
       </div>
       {/if}
       <div class="menu-wrap">
-        <button class="user-chip" class:due={backupDue} title={backupDue ? `${app.user.name}: time for a backup` : app.user.name} onclick={() => (menu = menu === 'user' ? null : 'user')}>
+        <button class="user-chip" class:due={backupDue} title={backupDue ? t('{name}: time for a backup', { name: app.user.name }) : app.user.name} onclick={() => (menu = menu === 'user' ? null : 'user')}>
           <span class="avatar small" style:background={app.user.color}>{app.user.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</span>
           <span class="user-name">{app.user.name}</span>
         </button>
         {#if menu === 'user'}
           <div class="menu right" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
             <div class="menu-info">
-              <strong>Stored in this browser only</strong>
-              Your maps are not on a server. Clearing browser data deletes them. A backup keeps them safe and moves them to another browser.
-              <span class="menu-backup" class:due={backupDue}>Last backup: {backupLabel}</span>
+              <strong>{t('Stored in this browser only')}</strong>
+              {t('Your maps are not on a server. Clearing browser data deletes them. A backup keeps them safe and moves them to another browser.')}
+              <span class="menu-backup" class:due={backupDue}>{t('Last backup: {when}', { when: backupLabel })}</span>
             </div>
             <button onclick={() => { menu = null; app.backupProfile(); }}>
-              <span class="menu-label">Back up profile</span><span class="menu-hint">All {app.library.length} map{app.library.length === 1 ? '' : 's'} and their versions in one file. Restore it on the profile screen.</span>
+              <span class="menu-label">{t('Back up profile')}</span><span class="menu-hint">{tn(app.library.length, 'The map and its versions in one file. Restore it on the profile screen.', 'All {n} maps and their versions in one file. Restore it on the profile screen.')}</span>
             </button>
             <hr />
-            <button onclick={() => { menu = null; app.logout(); }}>Switch profile</button>
+            <span class="menu-group">{t('Language')}</span>
+            {#each LANGS as [code, name] (code)}
+              <button class="menu-check" role="menuitemradio" aria-checked={lang() === code} onclick={() => { menu = null; setLang(code); }}>
+                <span class="check-mark">{lang() === code ? '✓' : ''}</span><span>{name}</span>
+              </button>
+            {/each}
+            <hr />
+            <button onclick={() => { menu = null; app.logout(); }}>{t('Switch profile')}</button>
           </div>
         {/if}
       </div>
@@ -211,7 +227,7 @@
         <button class:active={app.panel === key} onclick={() => (app.panel = key)}>{label}</button>
       {/each}
     </nav>
-    {#if !app.meta}<p class="panel-empty">Open or create a map to see its properties, analysis and comparison.</p>
+    {#if !app.meta}<p class="panel-empty">{t('Open or create a map to see its properties, analysis and comparison.')}</p>
     {:else if app.panel === 'style'}<StylePanel />
     {:else if app.panel === 'analyze' && app.measures}<AnalyzePanel />
     {:else if app.panel === 'compare'}<ComparePanel />
@@ -224,19 +240,10 @@
 
 {#if app.user && app.saveState === 'error'}
   <div class="save-banner" role="alert">
-    <span><strong>Your latest changes are not saved.</strong> {app.saveError}</span>
-    <button class="btn small" onclick={() => app.flush()}>Retry</button>
-    <button class="btn small" onclick={() => app.exportAs('json')} title="Keep a copy of this map as a file">Download map</button>
+    <span><strong>{t('Your latest changes are not saved.')}</strong> {app.saveError}</span>
+    <button class="btn small" onclick={() => app.flush()}>{t('Retry')}</button>
+    <button class="btn small" onclick={() => app.exportAs('json')} title={t('Keep a copy of this map as a file')}>{t('Download map')}</button>
   </div>
 {/if}
-
-<div class="design-picker" role="radiogroup" aria-label="Colors (preview)">
-  <span class="dp-label">Colors</span>
-  {#each PALETTES as [key, label, color] (key)}
-    <button class:active={palette === key} role="radio" aria-checked={palette === key} onclick={() => (palette = key)}>
-      <span class="sw" style:background={color}></span>{label}
-    </button>
-  {/each}
-</div>
 
 {#if app.toast}<div class="toast" class:error={app.toast.error} role={app.toast.error ? 'alert' : 'status'}>{app.toast.msg}</div>{/if}

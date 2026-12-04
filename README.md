@@ -20,7 +20,19 @@ On the first start you create a profile. Each new profile starts with one empty 
 
 Every push to `v2` runs the tests, builds the app and publishes it on GitHub Pages (`.github/workflows/pages.yml`). One-time setup on github.com: **Settings → Pages → Source: GitHub Actions**; while `v2` is not the default branch, also allow it under **Settings → Environments → github-pages → Deployment branches**. The app is then at `https://<user>.github.io/<repo>/`.
 
-On GitHub Pages only the app's files are hosted: maps stay in each visitor's browser. The assistant and LLM matching need a model server the browser can reach (the `/llm` forwarding exists only in the dev server); everything else works.
+On GitHub Pages only the app's files are hosted: maps stay in each visitor's browser. There is no `/llm` forwarding there, so the published app talks to [Ollama](https://ollama.com) on the visitor's own computer (`http://localhost:11434`). Ollama must allow the site's address:
+
+```bash
+ollama pull llama3.1:8b
+OLLAMA_ORIGINS=https://brunoruetsche.github.io ollama serve
+# with the Ollama Mac app instead: launchctl setenv OLLAMA_ORIGINS https://brunoruetsche.github.io, then restart the app
+```
+
+Without it, the assistant and LLM matching show how to set this up; everything else works.
+
+### Languages
+
+English and German (profile screen and profile menu). Texts go through `t()` in `src/lib/i18n.svelte.ts`, with the English text as key; translations are in `src/lib/i18n/de.ts`. `npm test` fails when a text has no German translation.
 
 ### Assistant and LLM matching (optional, local LLM)
 
@@ -43,6 +55,7 @@ Everything stays in the browser of the device it was created on. Profiles and ma
 
 | Area | What works |
 |---|---|
+| Languages | English and German, switchable on the profile screen and in the profile menu |
 | Profiles | Create a profile or pick an existing one; each profile has its own maps (separate IndexedDB database). No passwords. Backup and restore of whole profiles |
 | Drawing | Double-click to add a concept; drag from a dot to link; drop on empty space to create a new linked concept; edit text in place; 5 shapes; 8 color themes plus custom colors; font size 10–48 px; resizable nodes; images (image only or with label); undo/redo; copy, paste, duplicate; snap to grid; minimap |
 | Layout | Organic, top-down (ELK) and grid layouts; four canvas styles including a dark "night" canvas for projectors |
