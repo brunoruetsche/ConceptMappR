@@ -1,0 +1,27 @@
+Concept ocean 0	Leads to	Concept delta 1
+Concept delta 1	leads to	Concept forest 8
+Concept ocean 0	influences	Concept poicy 6
+Concept forest 8	leads to	Concept climate 8
+Concept ocean 0	leads to	Concept delta 5
+Concept climate 8	leads to	Concept gamma 2
+Concept ocean 0	leads to	Concept delta 8
+Concept forest 8	leads to	Concept carbon 11
+Concept delta 8	causes	Concept beta 3 x42
+Concept delta 1	leads to	Concept alpha 6
+Concept alpha 6	increases	Concept energy 8
+Concept ocean 0	causes	Concept beta 2
+Concept ocean 0	leads to	Concept ocean 1
+Concept carbon 11	influences	Concept carbon 7
+Concept energy 8	causes	Concept beta 1
+Concept carbon 11	causes	Concept alpha5
+Concept alpha5	leads to	Concept climate 2
+Concept ocean 0	causes	Concept delta 11
+Concept energy 8	causes	Concept delta 7
+Concept delta 1	leads to	Concept energy 0
+Concept delta 5	causes	Concept climate 1 x33
+Concept delta 5	leads to	Concept gamma 9
+Concept climate 8	causes	Concept gamma 8
+Concept beta 1	causes	Concept ocean 7
+Concept energy 8	leads to	Concept carbon 0 x42
+Concept gamma 2	causes	Concept energy9
+Concept carbon 0 x42	results in	Concept alpha 11

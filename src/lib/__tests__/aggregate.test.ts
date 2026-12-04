@@ -53,6 +53,10 @@ describe('aggregateMaps', () => {
     expect(e.count).toBe(3);
     expect(e.direction).toBe('none'); // the third map points the other way
     expect(['heats', 'warms', 'is heated by']).toContain(e.label);
+    expect(e.phrases!.map((p) => p.count)).toEqual([1, 1, 1]);
+    const many = aggregateMaps([map([['A', 'emit', 'B']]), map([['A', 'Emit', 'B']]), map([['A', 'produce', 'B']]), map([['A', '', 'B']])], DEFAULT_AGGREGATE);
+    expect(many.edges[0].label).toBe('emit');
+    expect(many.edges[0].phrases).toEqual([{ label: 'emit', count: 2 }, { label: 'produce', count: 1 }]);
 
     const agree = aggregateMaps([map([['Sun', 'heats', 'Earth']]), map([['Earth', 'heated by', 'Sun', 'none']]), map([['Sun', 'warms', 'Earth']])], DEFAULT_AGGREGATE);
     expect(link(agree, 'Sun', 'Earth')!.direction).toBe('none'); // one map has no direction
@@ -160,5 +164,20 @@ describe('typo matching in comparisons', () => {
     expect(typos.matchKind[id(own, 'Allpha')]).toBe('typo');
     expect(typos.edgeRecall).toBe(1); // "Allpha cases Beta" now counts as "Alpha causes Beta"
     expect(typos.nodePrecision).toBe(1);
+  });
+
+  it('marks links whose linking phrase only matches within the allowed typos', async () => {
+    const { compareMaps, DEFAULT_COMPARE } = await import('../analysis');
+    const { parseTable } = await import('../io');
+    const own = parseTable('Alpha\texplans\tGamma\t0\nBeta\tneeds\tGamma\t1\n', 'own');
+    const ref = parseTable('Alpha\texplains\tGamma\t0\nBeta\tneeds\tGamma\t1\n', 'ref');
+    const e = (m: typeof own, l: string) => m.edges.find((x) => x.data.label === l)!.id;
+    const strict = compareMaps(own, ref, { ...DEFAULT_COMPARE, edgeLabels: true });
+    expect(strict.edgeStatus[e(own, 'explans')]).toBe('extra');
+    const typos = compareMaps(own, ref, { ...DEFAULT_COMPARE, edgeLabels: true, matching: 'typos', distance: 1 });
+    expect(typos.edgeStatus[e(own, 'explans')]).toBe('shared');
+    expect(typos.edgeKind[e(own, 'explans')]).toBe('typo');
+    expect(typos.edgeMatchedTo[e(own, 'explans')]).toBe(e(ref, 'explains'));
+    expect(typos.edgeKind[e(own, 'needs')]).toBe('concepts');
   });
 });

@@ -1,0 +1,29 @@
+Concept ocean 4	leads to	Concept delta 2
+Concept ocean 4	results in	Concept ocean 9
+Concept delta 2	leads to	Conceptcarbon 11
+Concept delta 2	causes	Concept delta 0
+Concept delta 0	causes	Concept carbon 11
+Concept ocean 4	causes	Concept alpha 6
+Concept delta 0	causes	Concept delta 9
+Concept delta 2	results in	Concet delta 1
+Concept delta 0	causes	Concept alpha 1
+Concet delta 1	causes	Concept policy 0
+Concept delta 2	leads to	Concept beta 5
+Concept delta 9	increases	Concept carbon 3 x41
+Concept delta 0	causes	Concept climate 3
+Concept carbon 11	Influences	Cncept carbon 8
+Concet delta 1	leads to	Concept energy 2
+Concept alpha 6	increases	Concept beta 10 x2
+Concept ocean 9	influences	Concept gamma 2 x47
+Concept energy 2	causes	Concept forest 1
+Concept delta 2	Leads to	Concept energy 11
+Concept forest 1	causes	Concept delta 3
+Concept alpha 6	increases	Concept alpha 3
+Concept energy 2	increases	Concept delta 8
+Concept beta 5	results in	Concept energy 1 x25
+Concept alpha 1	leads to	Concept forest 8
+Concept energy 2	causes	Concept forest 9
+Concept alpha 1	increases	Concept gamma 10 x43
+Concept energy 11	leads to	Concept climate 1
+Cncept carbon 8	increases	Concept ocean 11
+Concept beta 5	causes	Concept beta 2

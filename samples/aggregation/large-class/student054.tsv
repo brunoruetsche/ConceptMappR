@@ -1,0 +1,27 @@
+Concept beta 4 x39	results in	Concept gamma 10
+Concept beta 4 x39	results in	Concept alpha 10
+Concept alpha 10	leads to	Concept policy 0
+Concept gamma 10	results in	Concept climate 2
+Concept climate 2	causes	Concept carbon 3
+Concept carbon 3	leads to	Concept alpha 0
+Concept carbon 3	causes	Concept climate 3
+Concept beta 4 x39	causes	Cocept climate 5
+Concept carbon 3	leads to	Concept delta 3
+Concept carbon 3	leads to	Concept beta 7
+Concept climate 3	causes	Concept climate 0
+Concept climate 3	causes	Concept carbon 6
+Concept policy 0	causes	Concept forest 3
+Concept carbon 6	increases	Concept alpha 1
+Concept alpha 1	increases	Concept climate 4
+Concept alpha 0	causes	Concept climate 5
+Concept delta 3	causes	Concept gamma 3
+Concept carbon 6	leads to	Concept beta 6 x2
+Cocept climate 5	causes	Concept gamma 11 x13
+Concept forest 3	causes	Concept forest 2 x1
+Concept climate 2	causes	Concept policy 8
+Concept policy 0	Leads to	Concept alpha 11
+Concept gamma 10	increases	Concept alpha 3 x0
+Concept alpha 3 x0	Results in	Concept gamma 4
+Concept gamma 10	leads to	Concept alpha 4
+Concept climate 5	increases	Concept carbon 4
+Concept alpha 1	results in	Concept gamma 3 x13

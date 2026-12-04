@@ -141,7 +141,7 @@ export type ComparisonResult = {
   edgeStatus: Record<string, 'shared' | 'extra'>; // keyed by own edge id
   matchedTo: Record<string, string>; // own node id -> reference node id
   matchKind: Record<string, 'exact' | 'typo' | 'llm'>; // how each own node was matched
-  edgeKind: Record<string, 'concepts' | 'llm'>; // how each shared own edge was matched
+  edgeKind: Record<string, 'concepts' | 'typo' | 'llm'>; // how each shared own edge was matched ('typo': linking phrase only within the allowed typos)
   edgeMatchedTo: Record<string, string>; // own edge id -> reference edge id
   missingNodes: string[]; // reference node ids
   missingEdges: string[]; // reference edge ids
@@ -249,7 +249,11 @@ export function compareMaps(own: Mini, ref: Mini, opt: CompareOptions, llm?: Llm
       : [];
     const hit = candidates.find((r) => !found.has(r.id)) ?? candidates[0]; // prefer one not yet matched
     edgeStatus[e.id] = hit ? 'shared' : 'extra';
-    if (hit) { found.add(hit.id); edgeKind[e.id] = 'concepts'; edgeMatchedTo[e.id] = hit.id; }
+    if (hit) {
+      found.add(hit.id);
+      edgeKind[e.id] = opt.edgeLabels && norm(e.data.label) !== norm(hit.data.label) ? 'typo' : 'concepts';
+      edgeMatchedTo[e.id] = hit.id;
+    }
   }
   if (opt.matching === 'llm' && llm) {
     for (const e of own.edges) {

@@ -30,7 +30,18 @@ export type AggregateNode = {
   maps: number[];
   position: { x: number; y: number };
 };
-export type AggregateEdge = { id: string; source: string; target: string; label: string; direction: Direction; count: number; maps: number[] };
+export type AggregateEdge = {
+  id: string;
+  source: string;
+  target: string;
+  /** The most frequent linking phrase. */
+  label: string;
+  /** All linking phrases used for this link, most frequent first. */
+  phrases?: { label: string; count: number }[];
+  direction: Direction;
+  count: number;
+  maps: number[];
+};
 
 /** Stored with an aggregated map (ConceptMap.aggregate). */
 export type AggregateInfo = {
@@ -38,6 +49,8 @@ export type AggregateInfo = {
   maps: { id?: string; title: string; from?: string }[];
   options: AggregateOptions;
   minCount: number;
+  /** Show all linking phrases of a link (with counts), not only the most frequent one. */
+  allPhrases?: boolean;
   nodes: AggregateNode[];
   edges: AggregateEdge[];
 };
@@ -145,13 +158,36 @@ export function aggregateMaps(maps: Pick<ConceptMap, 'nodes' | 'edges'>[], opt: 
       id: `agg-e${k++}`,
       source: nodes[flip ? b : a].id,
       target: nodes[flip ? a : b].id,
-      label: labels.length ? mostFrequent(labels) : '',
+      ...phrasesOf(labels),
       direction: same ? (rel[0] === 'backward' ? 'forward' : (rel[0] as Direction)) : 'none',
       count: occ.length,
       maps: occ.map((o) => o.map),
     };
   });
   return { nodes, edges };
+}
+
+/**
+ * Linking phrases of a link with how often they occur (case ignored), most
+ * frequent first, and the one shown (the most frequent). Each phrase is written
+ * as most maps wrote it; on ties as it came first (phrases are usually lower case).
+ */
+function phrasesOf(labels: string[]): { label: string; phrases: { label: string; count: number }[] } {
+  const groups = new Map<string, string[]>();
+  for (const l of labels) {
+    const k = l.replace(/\s+/g, ' ').trim().toLowerCase();
+    if (k) groups.set(k, [...(groups.get(k) ?? []), l]);
+  }
+  const spelling = (ls: string[]) => {
+    const n = new Map<string, number>();
+    for (const l of ls) n.set(l, (n.get(l) ?? 0) + 1);
+    return [...n].reduce((best, cur) => (cur[1] > best[1] ? cur : best))[0];
+  };
+  const phrases = [...groups.values()]
+    .map((ls, i) => ({ label: spelling(ls), count: ls.length, i }))
+    .sort((x, y) => y.count - x.count || x.i - y.i)
+    .map(({ label, count }) => ({ label, count }));
+  return { label: phrases[0]?.label ?? '', phrases };
 }
 
 /**
@@ -163,6 +199,18 @@ export function defaultMinCount(edges: AggregateEdge[], mapCount: number): numbe
   const sorted = [...edges].sort((x, y) => y.count - x.count);
   const avg = Math.max(1, Math.round(edges.reduce((s, e) => s + e.count, 0) / mapCount));
   return sorted[Math.min(avg, sorted.length) - 1].count;
+}
+
+/** Maps a count to 0–1 between the smallest and largest count present (0.5 if all are equal). */
+function scale(counts: number[]) {
+  const lo = Math.min(...counts);
+  const hi = Math.max(...counts);
+  return (c: number) => (hi > lo ? (c - lo) / (hi - lo) : 0.5);
+}
+
+/** The range of counts of what is shown, for the legend. */
+export function countRange(counts: number[]): [number, number] | null {
+  return counts.length ? [Math.min(...counts), Math.max(...counts)] : null;
 }
 
 /**
@@ -178,17 +226,27 @@ export function aggregateView(info: AggregateInfo): Pick<ConceptMap, 'nodes' | '
   const edges = info.edges.filter((e) => e.count >= info.minCount);
   const keep = new Set(edges.flatMap((e) => [e.source, e.target]));
   const nodes = info.nodes.filter((n) => n.count >= info.minCount || keep.has(n.id));
+  // Size, line width and badge color span the range of counts shown (like the Analyze tab,
+  // relative to the values present): with counts of 80–94 of 100, 80 is small and 94 large.
+  const fn = scale(nodes.map((n) => n.count));
+  const fe = scale(edges.map((e) => e.count));
   return {
     nodes: nodes.map((n) => ({
       id: n.id,
       position: n.position,
-      data: { ...DEFAULT_NODE, label: n.label, fontSize: Math.round(13 + 9 * (n.count / total)), count: n.count, total, sources: n.maps, ...(n.variants ? { variants: n.variants } : {}) },
+      data: {
+        ...DEFAULT_NODE, label: n.label, fontSize: Math.round(13 + 11 * fn(n.count)),
+        count: n.count, total, scale: fn(n.count), sources: n.maps, ...(n.variants ? { variants: n.variants } : {}),
+      },
     })),
     edges: edges.map((e) => ({
       id: e.id,
       source: e.source,
       target: e.target,
-      data: { ...DEFAULT_LINK, label: e.label, direction: e.direction, width: Math.round((1 + 5 * (e.count / total)) * 2) / 2, count: e.count, total, sources: e.maps },
+      data: {
+        ...DEFAULT_LINK, label: e.label, direction: e.direction, width: Math.round((1.5 + 5.5 * fe(e.count)) * 2) / 2,
+        count: e.count, total, scale: fe(e.count), range: countRange(edges.map((x) => x.count)), sources: e.maps, ...(e.phrases ? { phrases: e.phrases } : {}),
+      },
     })),
   };
 }

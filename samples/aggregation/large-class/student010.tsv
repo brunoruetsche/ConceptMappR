@@ -1,0 +1,28 @@
+Concept alpha 7 x40	results in	Concept alpha 3
+Concept alpha 3	influences	Concept forst 6
+Concept alpha 3	causes	Concept energy 4
+Concept alpha 7 x40	results in	Concept policy 9
+Concept energy 4	leads to	Concept enrgy 7
+Concept alpha 3	leads to	Concept policy 3 x9
+Concept forst 6	causes	Concept climate 0 x12
+Concept energy 4	results in	Concept alpha 2
+Concept forst 6	causes	Concept energy 1
+Concept energy 4	results in	Concept policy 9 x2
+Concept policy 9	leads to	Concept beta 10
+Concept forst 6	causes	Concept climate 1
+Concept alpha 3	causes	Concept ocean 9
+Concept climate 1	causes	Concept delta 7
+Concept forst 6	causes	Conceptbeta 10
+Concept energy 4	leads to	Concept forest 10 x25
+Concept enrgy 7	leads to	Concept climate 3 x10
+Concept delta 7	causes	Concept climate 3 x6
+Concept energy 1	influences	Conceptalpha 3
+Concept enrgy 7	increases	Concept alpha 5
+Concept climate 1	leads to	Concept energy 3 x20
+Concept alpha 7 x40	results in	Concet delta 9
+Concept alpha 2	causes	Concept gamma 7
+Conceptbeta 10	leads to	Concept beta 8
+Concept forst 6	increases	Concept delta 9
+Concept delta 9	leads to	Concept delta 0
+Concept beta 8	leads to	Concept climate 5
+Concept beta 8	leads to	Concept ocean 4

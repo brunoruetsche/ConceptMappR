@@ -58,3 +58,9 @@ With all 8 student maps and the default options (ignore upper/lower case on, lin
 
 Most frequent concepts: *Human activities* (6 of 8), *Global warming* (5, or 6 with typos), *Sea level* (5), *Fossil fuels* (4, or 5 with typos).
 With this many links, the threshold slider starts at 2 of 8 (about as many links as an average student map has, as in the original app). Set it to 3 to see what the class shares most.
+
+## More test data
+
+- [`large-class/`](large-class/): 100 synthetic maps to test adding and aggregating many maps (load test).
+- [`../comparison/`](../comparison/): small maps for typo matching, merging and duplicates in **Compare**.
+

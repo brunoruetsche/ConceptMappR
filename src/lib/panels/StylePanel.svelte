@@ -116,7 +116,17 @@
     <Section title={tn(ed.length, 'Proposition', '{n} links')}>
       {#if ed.length === 1}
         <input class="field" placeholder={t('Linking phrase')} value={ed[0].label} oninput={(e) => setEdge({ label: e.currentTarget.value })} />
-        {#if typeof ed[0].count === 'number'}{@render sources(ed[0])}{/if}
+        {#if typeof ed[0].count === 'number'}
+          {@render sources(ed[0])}
+          {#if Array.isArray(ed[0].phrases) && ed[0].phrases.length > 1}
+            <div class="agg-in">
+              <span class="hint">{t('Linking phrases')}:</span>
+              <span class="agg-in-list">
+                {#each ed[0].phrases as { label: string; count: number }[] as p (p.label)}<span class="chip small static">{p.label} <span class="muted">{p.count}</span></span>{/each}
+              </span>
+            </div>
+          {/if}
+        {/if}
       {/if}
     </Section>
     <Section title={t('Direction')}>
@@ -149,7 +159,7 @@
       {@const total = agg.maps.length}
       <Section title={t('Aggregated map')}>
         {#snippet info()}
-          <p>{t('This map combines several maps. Bigger concepts and thicker links occur in more of them; the number on a concept says in how many.')}</p>
+          <p>{t('This map combines several maps. Larger concepts and thicker links occur in more of them. The numbers on concepts and links say in how many; darker numbers mean more maps.')}</p>
           <p>{t('The slider hides what only few maps contain. Changing it rebuilds the map from the source maps: positions are kept, other edits are replaced.')}</p>
         {/snippet}
         <label class="inline" for="agg-min">
@@ -172,6 +182,23 @@
             </ul>
           </details>
         {/if}
+        {@const hasPhrases = agg.edges.some((e) => e.phrases)}
+        {@const several = app.links.filter((e) => Array.isArray(e.data?.phrases) && (e.data.phrases as unknown[]).length > 1).length}
+        <span class="label">{t('Linking phrases')}</span>
+        <Segmented
+          value={agg.allPhrases ? 'all' : 'top'}
+          disabled={!several}
+          onchange={(v) => app.setAggregateOption({ allPhrases: v === 'all' })}
+          options={[
+            { value: 'top', label: t('Most frequent'), title: t('Each link shows the phrase most maps use') },
+            { value: 'all', label: t('All'), title: t('Each link shows all phrases, with how many maps use them') },
+          ]}
+        />
+        <p class="hint">
+          {#if !hasPhrases}{t('Made with an earlier version: aggregate the maps again to see all linking phrases.')}
+          {:else if several}{tn(several, '{n} link shown has several phrases.', '{n} links shown have several phrases.')}
+          {:else}{t('All links shown use a single linking phrase.')}{/if}
+        </p>
         <details class="agg-sources">
           <summary>{tn(total, 'Built from {n} map', 'Built from {n} maps')}</summary>
           <ul>

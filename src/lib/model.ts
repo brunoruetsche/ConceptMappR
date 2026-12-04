@@ -45,6 +45,16 @@ export type MapLayouts = {
   auto?: { kind: string; key: string };
 };
 
+/**
+ * Color for a value on a 0–1 scale (share of the maximum, or of all maps): light
+ * apricot for low, dark orange-red for high, with readable text. Used for the
+ * numbers in the Analyze tab and in aggregated maps.
+ */
+export function scaleColor(f: number): { background: string; text: string } {
+  const light = 82 - f * 42;
+  return { background: `hsl(${28 - f * 18} ${70 + f * 25}% ${light}%)`, text: light > 62 ? '#7c2d12' : '#fff' };
+}
+
 /** Fingerprint of concept positions (rounded, order-independent). */
 export const positionsKey = (nodes: { id: string; position: { x: number; y: number } }[]) =>
   nodes

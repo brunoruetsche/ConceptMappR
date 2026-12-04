@@ -75,14 +75,12 @@ export const de: Record<string, string> = {
   'Avg. distance': 'Mittlere Distanz',
 
   // --- B ----------------------------------------------------------------------------
-  'Back up all maps instead…': 'Stattdessen alle Maps sichern…',
   'Back up profile': 'Profil sichern',
   'Backup of {n} map downloaded': 'Backup von {n} Map heruntergeladen',
   'Backup of {n} maps': 'Backup von {n} Maps',
   'Backup of {n} maps downloaded': 'Backup von {n} Maps heruntergeladen',
   Betweenness: 'Zwischenzentralität',
   'Both directions': 'Beide Richtungen',
-  'Bring back dismissed suggestions': 'Verworfene Vorschläge zurückholen',
 
   // --- C ----------------------------------------------------------------------------
   Cancel: 'Abbrechen',
@@ -99,7 +97,6 @@ export const de: Record<string, string> = {
   Closeness: 'Nähe',
   'Coach me': 'Coache mich',
   Color: 'Farbe',
-  'Colors of concepts on the map': 'Farben der Begriffe auf der Map',
   Compare: 'Vergleich',
   'Compare the current map with this version': 'Die aktuelle Map mit dieser Version vergleichen',
   Concept: 'Begriff',
@@ -109,8 +106,6 @@ export const de: Record<string, string> = {
     'Begriffe und Verbindungen der Referenz, die deiner Map noch fehlen. Klicke darauf, um zu sehen, wo sie hingehören.',
   'Concepts on your map are colored by the result, and what is missing can be shown on the map as dashed suggestions.':
     'Die Begriffe deiner Map werden nach dem Ergebnis eingefärbt, und Fehlendes kann als gestrichelte Vorschläge auf der Map gezeigt werden.',
-  'Concepts that match a reference concept despite small differences in spelling.':
-    'Begriffe, die trotz kleiner Schreibunterschiede einem Begriff der Referenz entsprechen.',
   'Concepts without any link': 'Begriffe ohne Verbindung',
   'Concrete changes, shown as dashed elements you can accept (✓) or dismiss (✕)':
     'Konkrete Änderungen als gestrichelte Elemente, die du annehmen (✓) oder verwerfen (✕) kannst',
@@ -161,7 +156,6 @@ export const de: Record<string, string> = {
   'Everything stays in this browser': 'Alles bleibt in diesem Browser',
   Exact: 'Exakt',
   Export: 'Exportieren',
-  'Export this map': 'Diese Map exportieren',
   Feedback: 'Feedback',
   'Feedback on the whole map': 'Feedback zur ganzen Map',
   'Focus question': 'Leitfrage',
@@ -269,7 +263,7 @@ export const de: Record<string, string> = {
   'Pairs the language model found to mean the same. Remove a pair with ✕ if it is wrong.':
     'Paare, die laut Sprachmodell dasselbe bedeuten. Entferne ein Paar mit ✕, wenn es falsch ist.',
   Pause: 'Pause',
-  Picture: 'Bild',
+  Picture: 'Grafik',
   Play: 'Abspielen',
   'Please review my concept map as a whole: structure, important missing concepts or links, vague linking phrases, and anything that seems incorrect.':
     'Bitte prüfe meine Concept Map als Ganzes: Struktur, wichtige fehlende Begriffe oder Verbindungen, vage Verbindungswörter und alles, was falsch erscheint.',
@@ -295,7 +289,6 @@ export const de: Record<string, string> = {
   'Replay changes': 'Änderungen abspielen',
   'Replay: animate how the map changed through all saved versions up to now':
     'Abspielen: animiert, wie sich die Map über alle gespeicherten Versionen bis jetzt verändert hat',
-  Reset: 'Zurücksetzen',
   'Restore a profile from a backup file…': 'Profil aus einer Backup-Datei wiederherstellen…',
   'Restore here': 'Hier wiederherstellen',
   'Restored profile': 'Wiederhergestelltes Profil',
@@ -305,7 +298,6 @@ export const de: Record<string, string> = {
   'Run LLM matching again': 'LLM-Zuordnung erneut starten',
 
   // --- S ----------------------------------------------------------------------------
-  'Save the open map as a file, to use elsewhere or send to someone.': 'Die offene Map als Datei speichern, um sie anderswo zu nutzen oder jemandem zu schicken.',
   'Save version': 'Version speichern',
   'Saved in this browser': 'In diesem Browser gespeichert',
   'Saved versions of this map': 'Gespeicherte Versionen dieser Map',
@@ -402,7 +394,6 @@ export const de: Record<string, string> = {
   'edit selection': 'Auswahl bearbeiten',
   'just now': 'gerade eben',
   'linking phrase': 'Verbindungswort',
-  missing: 'fehlt',
   never: 'nie',
   'new concept': 'neuer Begriff',
   'no linking phrase': 'kein Verbindungswort',
@@ -523,8 +514,8 @@ export const de: Record<string, string> = {
   'Aggregate maps…': 'Maps aggregieren…',
   'Aggregated · {n} maps': 'Aggregiert · {n} Maps',
   'Aggregated map': 'Aggregierte Map',
-  'This map combines several maps. Bigger concepts and thicker links occur in more of them; the number on a concept says in how many.':
-    'Diese Map fasst mehrere Maps zusammen. Grössere Begriffe und dickere Verbindungen kommen in mehr davon vor; die Zahl am Begriff sagt, in wie vielen.',
+  'This map combines several maps. Larger concepts and thicker links occur in more of them. The numbers on concepts and links say in how many; darker numbers mean more maps.':
+    'Diese Map fasst mehrere Maps zusammen. Grössere Begriffe und dickere Verbindungen kommen in mehr davon vor. Die Zahlen bei Begriffen und Verbindungen sagen, in wie vielen; dunklere Zahlen bedeuten mehr Maps.',
   'The slider hides what only few maps contain. Changing it rebuilds the map from the source maps: positions are kept, other edits are replaced.':
     'Der Schieberegler blendet aus, was nur wenige Maps enthalten. Wenn du ihn änderst, wird die Map aus den Ausgangsmaps neu aufgebaut: Positionen bleiben, andere Änderungen werden ersetzt.',
   'Shown: found in at least': 'Gezeigt: vorhanden in mindestens',
@@ -568,12 +559,8 @@ export const de: Record<string, string> = {
   'This link could not be read. It may have been cut off; copy the whole link.':
     'Dieser Link konnte nicht gelesen werden. Vielleicht wurde er abgeschnitten; kopiere den ganzen Link.',
   'Add maps': 'Maps hinzufügen',
-  'Paste one or many links, or a whole text that contains them (e.g. several e-mails or a forum thread)':
-    'Füge einen oder viele Links ein, oder einen ganzen Text, der sie enthält (z. B. mehrere E-Mails oder einen Forumsbeitrag)',
-  'Find links': 'Links suchen',
   or: 'oder',
   'Choose files…': 'Dateien wählen…',
-  'or drop files here': 'oder Dateien hier ablegen',
   Found: 'Gefunden',
   'already in your maps': 'schon in deinen Maps',
   'Put the maps of a class into one group to aggregate them later.': 'Lege die Maps einer Klasse in eine Gruppe, um sie später zu aggregieren.',
@@ -654,4 +641,50 @@ export const de: Record<string, string> = {
   '{a} renamed, {m} merged — undo with ⌘/Ctrl Z': '{a} umbenannt, {m} zusammengeführt – rückgängig mit ⌘/Ctrl Z',
   'Duplicate merged — undo with ⌘/Ctrl Z': 'Duplikat zusammengeführt – rückgängig mit ⌘/Ctrl Z',
   '{n} duplicates merged — undo with ⌘/Ctrl Z': '{n} Duplikate zusammengeführt – rückgängig mit ⌘/Ctrl Z',
+  'Concepts and linking phrases that match the reference despite small differences in spelling.':
+    'Begriffe und Verbindungswörter, die trotz kleiner Schreibunterschiede der Referenz entsprechen.',
+  'This link already exists with “{label}”: merge them': 'Diese Verbindung gibt es schon mit «{label}»: zusammenführen',
+  'Paste links here': 'Links hier einfügen',
+  'One or many links, or a whole text that contains them (e.g. several e-mails or a forum thread). The links are found automatically.':
+    'Einen oder viele Links, oder einen ganzen Text, der sie enthält (z. B. mehrere E-Mails oder einen Forumsbeitrag). Die Links werden automatisch erkannt.',
+  '{n} link found': '{n} Link gefunden',
+  '{n} links found': '{n} Links gefunden',
+  'These links are already in the list.': 'Diese Links sind schon in der Liste.',
+  'Drop map files here or': 'Map-Dateien hier ablegen oder',
+  'CSV, TSV, TXT, CXL or JSON': 'CSV, TSV, TXT, CXL oder JSON',
+  'Adding {i} of {n}…': 'Füge {i} von {n} hinzu…',
+  'Reading {i} of {n}…': 'Lese {i} von {n}…',
+  'Too many different concepts for LLM matching ({n}; at most {max}). Use “Allow typos”, or aggregate fewer maps at once.':
+    'Zu viele verschiedene Begriffe für die LLM-Zuordnung ({n}; höchstens {max}). Nutze «Tippfehler erlauben» oder aggregiere weniger Maps auf einmal.',
+  Share: 'Teilen',
+  'For documents and presentations': 'Für Dokumente und Präsentationen',
+  'Sharp at any size, editable in drawing programs': 'In jeder Grösse scharf, in Zeichenprogrammen bearbeitbar',
+  'Concept, linking phrase, concept: one link per row': 'Begriff, Verbindungswort, Begriff: eine Verbindung pro Zeile',
+  'For CmapTools': 'Für CmapTools',
+  'Back up all maps…': 'Alle Maps sichern…',
+  'Linking phrases': 'Verbindungswörter',
+  'Linking phrases: {list}': 'Verbindungswörter: {list}',
+  'Most frequent': 'Häufigstes',
+  'Each link shows the phrase most maps use': 'Jede Verbindung zeigt das Verbindungswort, das die meisten Maps verwenden',
+  'Each link shows all phrases, with how many maps use them': 'Jede Verbindung zeigt alle Verbindungswörter und wie viele Maps sie verwenden',
+  '+{n} more': '+{n} weitere',
+  'Made with an earlier version: aggregate the maps again to see all linking phrases.':
+    'Mit einer früheren Version erstellt: Aggregiere die Maps nochmals, um alle Verbindungswörter zu sehen.',
+  '{n} link shown has several phrases.': '{n} gezeigte Verbindung hat mehrere Verbindungswörter.',
+  '{n} links shown have several phrases.': '{n} gezeigte Verbindungen haben mehrere Verbindungswörter.',
+  'All links shown use a single linking phrase.': 'Alle gezeigten Verbindungen haben nur ein Verbindungswort.',
+  'Add the {n} maps without a group? A group keeps them together and makes them easy to aggregate.':
+    'Die {n} Maps ohne Gruppe hinzufügen? Eine Gruppe hält sie zusammen und macht sie einfach aggregierbar.',
+  'Choose a group': 'Gruppe wählen',
+  'Add without group': 'Ohne Gruppe hinzufügen',
+  'Larger and darker: found in more maps.': 'Grösser und dunkler: in mehr Maps enthalten.',
+  'Thicker and darker: found in more maps.': 'Dicker und dunkler: in mehr Maps enthalten.',
+  'Links on the map use the same colors. Missing concepts and links are listed below, with “Show on map”.': 'Verbindungen auf der Map haben dieselben Farben. Fehlende Begriffe und Verbindungen stehen weiter unten, mit «Auf der Map zeigen».',
+  'Darker for higher values.': 'Dunkler bei höheren Werten.',
+  '<b>Hide</b> removes the suggestions again. Accepted ones are part of your map (undo with ⌘/Ctrl Z); dismissed ones stay faded in the list until you bring them back.': '<b>Ausblenden</b> entfernt die Vorschläge wieder. Übernommene gehören zu deiner Map (rückgängig mit ⌘/Ctrl Z); verworfene bleiben blass in der Liste, bis du sie zurückholst.',
+  'Remove the dashed suggestions from the map. What you accepted stays.': 'Die gestrichelten Vorschläge von der Map entfernen. Übernommenes bleibt.',
+  'Hide': 'Ausblenden',
+  Dismissed: 'Verworfen',
+  'Show this suggestion on the map again': 'Diesen Vorschlag wieder auf der Map zeigen',
+  'Bring back': 'Zurückholen',
 };

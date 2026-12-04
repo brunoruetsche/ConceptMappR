@@ -1,0 +1,3 @@
+Alpa	causes	Beta
+Alpah	explains	Gamma
+Beta	needs	Gamma

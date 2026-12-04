@@ -1,0 +1,28 @@
+Concept beta 3	increases	Concpt beta 8
+Concept beta 3	causes	Concept energy 1
+Concept beta 3	causes	Concept delta 7
+Concept beta 3	results in	Concep delta 8
+Concept delta 7	influences	Concept energy 4
+Concpt beta 8	increases	Cocept alpha 3
+Concept beta 3	causes	Concept delta 4 x10
+Concept delta 7	leads to	Concept alha 4
+Concept delta 4 x10	Causes	Concept polcy 1
+Concept alha 4	causes	Concept policy 10
+Cocept alpha 3	causes	Concept ocean 8
+Concept polcy 1	causes	Concept gamma 11 x9
+Cocept alpha 3	results in	Concept carbon 0
+Concept delta 4 x10	causes	Concept bea 11
+Concept ocean 8	leads to	Concept alpha 2 x10
+Concept energy 4	causes	Concept alpha 3
+Concept alpha 3	leads to	Concept alpha 11
+Concept alpha 3	causes	Concept climate 8
+Cocept alpha 3	causes	Concept ocean 2 x27
+Concept energy 1	Increases	Concept beta 4
+Concept carbon 0	influences	Concept gamma 1
+Concept alpha 11	increases	Concept elta 9
+Concept polcy 1	influences	Concept caron 2
+Concept beta 4	increases	Concept climate 0
+Concept carbon 0	causes	Concept policy 5
+Cocept alpha 3	results in	Concept gamma 2
+Concept energy 1	causes	Concept alpha 10
+Concept gamma 1	increases	Concept beta 7

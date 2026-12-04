@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { SvelteSet } from 'svelte/reactivity';
 import type { Edge, Node, useSvelteFlow } from '@xyflow/svelte';
 import { toPng, toSvg } from 'html-to-image';
 
@@ -18,6 +19,7 @@ import {
   makeNode,
   nodeText,
   positionsKey,
+  scaleColor,
   toMap,
   uid,
 } from './model';
@@ -51,6 +53,9 @@ const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
 /** Progress of one phase of the replay, which runs from a to b of the whole. */
 const phase = (t: number, a: number, b: number) => ease(clamp01((t - a) / (b - a)));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** At most this many different concept labels are sent to the language model at once. */
+const MAX_LLM_LABELS = 120;
+
 /** Names of the centrality measures (translated with t()). */
 export const MEASURE_NAMES: Record<CentralityKey, string> = { degree: 'Degree', betweenness: 'Betweenness', closeness: 'Closeness' };
 
@@ -80,8 +85,8 @@ function diffCounts(from: Frame, to: Frame): ReplayCounts {
 export type AnyEdge = LinkEdge | GhostEdge;
 
 export type Panel = 'style' | 'analyze' | 'compare' | 'assistant';
-/** How analysis or comparison marks a concept: a colored outline, and/or a badge (optionally colored). */
-export type NodeOverlay = { ring?: string; badge?: string; badgeColor?: string; badgeText?: string; title?: string };
+/** How analysis or comparison marks a concept: a colored badge at the top right (the concept keeps its look). */
+export type NodeOverlay = { badge?: string; badgeColor?: string; badgeText?: string; title?: string };
 export type EdgeOverlay = { color?: string };
 /** An assistant suggestion plus the map elements it refers to or created. */
 export type ResolvedSuggestion = Suggestion & {
@@ -188,7 +193,10 @@ class Workspace {
   private future: string[] = [];
   private lastSnap = '';
   private clipboard: { nodes: ConceptNode[]; edges: LinkEdge[] } | null = null;
-  private dismissed = new Set<string>(); // suggestions the user rejected
+  /** Suggestions the user rejected (ghost ids); they stay away until brought back one by one. */
+  private dismissed = new SvelteSet<string>();
+  /** Accepted suggestions: id of the new concept or link -> id of the suggestion it came from. */
+  private accepted = new Map<string, string>();
 
   // --- Derived ---------------------------------------------------------------
   concepts = $derived(this.nodes.filter((n): n is ConceptNode => n.type === 'concept'));
@@ -250,15 +258,14 @@ class Workspace {
       const max = Math.max(...Object.values(vals), 1e-9);
       for (const [id, v] of Object.entries(vals)) {
         // The value is shown as a colored number; the concept itself keeps its look.
-        const f = v / max;
-        const light = 82 - f * 42;
+        const c = scaleColor(v / max);
         no[id] = m.degree[id] === 0
           ? { badge: '0', badgeColor: '#cbd5e1', badgeText: '#334155', title: t('Isolated concept') }
           : {
               badge: Number.isInteger(v) ? String(v) : v.toFixed(2),
-              badgeColor: `hsl(${28 - f * 18} ${70 + f * 25}% ${light}%)`,
-              badgeText: light > 62 ? '#7c2d12' : '#fff',
-              title: `${t(MEASURE_NAMES[this.measure])}: ${v.toFixed(3)}`,
+              badgeColor: c.background,
+              badgeText: c.text,
+              title: `${t(MEASURE_NAMES[this.measure])}: ${v.toFixed(3)}\n${t('Darker for higher values.')}`,
             };
       }
     }
@@ -266,11 +273,12 @@ class Workspace {
       const ref = this.refMap!;
       for (const [id, s] of Object.entries(this.comparison.nodeStatus)) {
         const kind = this.comparison.matchKind[id];
-        if (s === 'extra') no[id] = { ring: 'var(--extra)', badge: '+', title: t('Not in reference map') };
-        else if (kind === 'exact') no[id] = { ring: 'var(--ok)', badge: '✓', title: t('Also in reference map') };
+        // Like Analyze: the concept keeps its look, a colored badge tells its status.
+        if (s === 'extra') no[id] = { badge: '≠', badgeColor: 'var(--extra)', badgeText: '#fff', title: t('Not in reference map') };
+        else if (kind === 'exact') no[id] = { badge: '✓', badgeColor: 'var(--ok)', badgeText: '#fff', title: t('Also in reference map') };
         else {
           const other = ref.nodes.find((n) => n.id === this.comparison!.matchedTo[id]);
-          no[id] = { ring: 'var(--fuzzy)', badge: '≈', title: t(kind === 'llm' ? 'Matched by the LLM: “{label}”' : 'Matched despite typos: “{label}”', { label: other ? nodeText(other.data) : '' }) };
+          no[id] = { badge: '≈', badgeColor: 'var(--fuzzy)', badgeText: '#fff', title: t(kind === 'llm' ? 'Matched by the LLM: “{label}”' : 'Matched despite typos: “{label}”', { label: other ? nodeText(other.data) : '' }) };
         }
       }
     }
@@ -280,7 +288,14 @@ class Workspace {
   edgeOverlay = $derived.by(() => {
     const eo: Record<string, EdgeOverlay> = {};
     if (this.comparison) {
-      for (const [id, s] of Object.entries(this.comparison.edgeStatus)) eo[id] = { color: s === 'shared' ? '#2f9e44' : '#e8890c' };
+      // Green: the same; blue: similar (a concept or the linking phrase matched via typos or the LLM); orange: only in my map.
+      const c = this.comparison;
+      const exact = (id: string) => c.matchKind[id] === 'exact';
+      for (const e of this.links) {
+        const s = c.edgeStatus[e.id];
+        if (!s) continue;
+        eo[e.id] = { color: s !== 'shared' ? 'var(--extra)' : c.edgeKind[e.id] === 'concepts' && exact(e.source) && exact(e.target) ? 'var(--ok)' : 'var(--fuzzy)' };
+      }
     }
     return eo;
   });
@@ -354,6 +369,8 @@ class Workspace {
     this.relabels = {};
     this.suggestions = [];
     this.dismissedSuggestions = [];
+    this.dismissed.clear();
+    this.accepted.clear();
     this.past = [];
     this.future = [];
     this.lastSnap = snapshot(r.nodes, r.edges);
@@ -402,6 +419,8 @@ class Workspace {
     this.relabels = {};
     this.suggestions = [];
     this.dismissedSuggestions = [];
+    this.dismissed.clear();
+    this.accepted.clear();
     this.editingId = null;
     this.panel = 'style';
     this.past = [];
@@ -562,6 +581,12 @@ class Workspace {
     if (options.matching === 'llm') {
       // Labels as compared (case, spaces), then grouped by meaning.
       const labels = [...new Set(maps.flatMap((m) => m.nodes.map((n) => normLabel(nodeText(n.data), options.ignoreCase))))];
+      // All labels go to the model in one request; with too many, local models run out of context
+      // (Ollama often allows 4096 tokens) and the answer is cut off.
+      if (labels.length > MAX_LLM_LABELS) {
+        this.notify(t('Too many different concepts for LLM matching ({n}; at most {max}). Use “Allow typos”, or aggregate fewer maps at once.', { n: labels.length, max: MAX_LLM_LABELS }), true);
+        return false;
+      }
       const topic = maps.map((m) => m.focusQuestion).find(Boolean);
       try {
         synonyms = await groupSynonyms(this.llm, labels, topic);
@@ -611,14 +636,15 @@ class Workspace {
   }
 
   /** Adds maps (from links or files) to the library, optionally into a group. */
-  async addMaps(items: { map: ConceptMap; from?: string; needsLayout?: boolean }[], group?: string) {
+  async addMaps(items: { map: ConceptMap; from?: string; needsLayout?: boolean }[], group?: string, onProgress?: (done: number, total: number) => void) {
     if (!items.length || !(await this.saved())) return 0;
     const g = group?.trim() || undefined;
     if (g) await this.createGroup(g);
     this.lastGroup = g ?? '';
     let last: ConceptMap | null = null;
     let added = 0;
-    for (const it of items) {
+    for (const [i, it] of items.entries()) {
+      onProgress?.(i, items.length);
       const laid = it.needsLayout ? await layoutMap(it.map) : it.map;
       const from = it.from || (laid.author && laid.author !== this.user?.name ? laid.author : undefined);
       const m: ConceptMap = { ...laid, id: uid('map'), receivedFrom: from, group: g, createdAt: Date.now(), updatedAt: Date.now() };
@@ -693,6 +719,12 @@ class Workspace {
       .map((i) => maps[i as number])
       .filter(Boolean)
       .map((m) => ({ name: sourceName(m), id: m.id && this.library.some((x) => x.id === m.id) ? m.id : undefined }));
+  }
+
+  /** Changes a display option of the aggregated map (e.g. showing all linking phrases). */
+  setAggregateOption(patch: Partial<Pick<AggregateInfo, 'allPhrases'>>) {
+    const info = this.meta?.aggregate;
+    if (info) this.setMeta({ aggregate: { ...$state.snapshot(info), ...patch } });
   }
 
   /** Shows concepts and links found in at least k of the aggregated maps. */
@@ -1014,6 +1046,8 @@ class Workspace {
       ...es.map(([id, source, target, data]): LinkEdge => ({ id, type: 'link', source, target, data })),
       ...ghostsE.filter((e) => (isGhost(e.source) || ids.has(e.source)) && (isGhost(e.target) || ids.has(e.target))),
     ];
+    // Undoing an accept: the suggestion comes back as a suggestion, not as dismissed.
+    for (const real of [...this.accepted.keys()]) if (!this.has(real)) this.accepted.delete(real);
   }
   undo() {
     const s = this.past.pop();
@@ -1162,6 +1196,12 @@ class Workspace {
     this.notify(t('This arrangement is now your manual layout.'));
   }
 
+  /** Selects a link (e.g. when its label is clicked); with add, keeps the current selection. */
+  selectEdge(id: string, add = false) {
+    if (!add) this.nodes = this.nodes.map((n) => (n.selected ? { ...n, selected: false } : n));
+    this.edges = this.edges.map((e) => (e.id === id ? { ...e, selected: add ? !e.selected : true } : add ? e : e.selected ? { ...e, selected: false } : e));
+  }
+
   /** Selects a concept or link (also suggestions) and zooms to it. */
   focusElement(id: string) {
     const e = this.edges.find((x) => x.id === id);
@@ -1233,6 +1273,12 @@ class Workspace {
     ];
   }
 
+  /** Removes the dashed suggestions of the comparison; accepted ones are real elements by now and stay. */
+  hideMissing() {
+    this.showingMissing = false;
+    this.setGhosts('compare', [], []);
+  }
+
   clearGhosts() {
     this.showingMissing = false;
     this.relabels = {};
@@ -1250,7 +1296,7 @@ class Workspace {
     const ref = this.refMap;
     if (!cmp || !ref) return;
     this.showingMissing = true;
-    if (fit) this.dismissed.clear(); // explicit "Show on map" brings everything back
+    this.dismissDeleted();
     const previous = new Map(this.nodes.filter((n) => n.type === 'ghost').map((n) => [n.id, n.position]));
     const ownOf = new Map<string, string>();
     for (const [own, r] of Object.entries(cmp.matchedTo)) if (!ownOf.has(r)) ownOf.set(r, own);
@@ -1418,11 +1464,22 @@ class Workspace {
         }
         continue;
       }
-      const edgeRef = this.llmMatches?.propositions[id];
+      const edgeRef = this.llmMatches?.propositions[id] ?? (cmp.edgeKind[id] === 'typo' ? cmp.edgeMatchedTo[id] : undefined);
       const edge = edgeRef && ref.edges.find((e) => e.id === edgeRef);
       if (edge) {
-        this.updateEdges([id], { label: edge.data.label });
-        renamed++;
+        // The same link with that phrase already exists: drop this one instead of duplicating it.
+        const own = this.links.find((e) => e.id === id);
+        const k = this.labelKey(edge.data.label);
+        const twin = own && this.links.find((e) => e.id !== id && this.labelKey(e.data!.label) === k &&
+          ((e.source === own.source && e.target === own.target) || (e.source === own.target && e.target === own.source)));
+        if (twin) {
+          this.edges = this.edges.filter((e) => e.id !== id);
+          merged++;
+          mergedInto = edge.data.label;
+        } else {
+          this.updateEdges([id], { label: edge.data.label });
+          renamed++;
+        }
       }
     }
     // Renaming to the matched wording does not invalidate the LLM result.
@@ -1492,13 +1549,39 @@ class Workspace {
       return n.id;
     };
     const ge = this.edges.find((e): e is GhostEdge => e.id === id && e.type === 'ghostLink');
-    if (ge) newEdges.push(makeEdge(acceptNode(ge.source), acceptNode(ge.target), { label: ge.data!.label, direction: ge.data!.direction ?? 'forward' }));
-    else acceptNode(id);
+    if (ge) {
+      const e = makeEdge(acceptNode(ge.source), acceptNode(ge.target), { label: ge.data!.label, direction: ge.data!.direction ?? 'forward' });
+      newEdges.push(e);
+      this.accepted.set(e.id, id);
+    } else acceptNode(id);
+    for (const [gid, real] of idMap) this.accepted.set(real, gid);
     this.nodes = [...this.nodes.filter((n) => !idMap.has(n.id)), ...newNodes];
     this.edges = [
       ...this.edges.filter((e) => e.id !== id).map((e) => (idMap.has(e.source) || idMap.has(e.target) ? { ...e, source: idMap.get(e.source) ?? e.source, target: idMap.get(e.target) ?? e.target } : e)),
       ...newEdges,
     ];
+  }
+
+  /** Whether a missing reference element was dismissed (a link also when one of its missing concepts was). */
+  isDismissed(kind: 'node' | 'edge', refId: string): boolean {
+    if (kind === 'node') return this.dismissed.has(`ghost-c-${refId}`);
+    if (this.dismissed.has(`ghost-ce-${refId}`)) return true;
+    const e = this.refMap?.edges.find((x) => x.id === refId);
+    const missing = new Set(this.comparison?.missingNodes ?? []);
+    return !!e && [e.source, e.target].some((n) => missing.has(n) && this.dismissed.has(`ghost-c-${n}`));
+  }
+
+  private has(id: string) {
+    return this.nodes.some((n) => n.id === id) || this.edges.some((e) => e.id === id);
+  }
+
+  /** Accepted suggestions the user deleted again count as dismissed: they do not come back by themselves. */
+  private dismissDeleted() {
+    for (const [real, ghost] of [...this.accepted]) {
+      if (this.has(real)) continue;
+      this.dismissed.add(ghost);
+      this.accepted.delete(real);
+    }
   }
 
   rejectGhost(id: string) {

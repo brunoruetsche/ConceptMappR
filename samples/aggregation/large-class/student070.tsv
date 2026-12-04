@@ -1,0 +1,28 @@
+Concept carbon 10	leads to	Concept policy 2
+Concept carbon 10	results in	Concept alpha 6 x25
+Concept policy 2	causes	Concept policy 10
+Concept alpha 6 x25	causes	Concept alpha 8
+Concept policy 2	results in	Concept climate 11
+Concept alpha 8	causes	Cncept gamma 7
+Concept policy 10	increases	Concept carbon 0
+Concept carbon 0	causes	Concept carbon 6
+Concept carbon 10	increases	Concept gamma 9
+Concept gamma 9	causes	Concep gamma 11
+Concept carbon 10	causes	Concept delta 4
+Cncept gamma 7	increases	Concept ocean 0
+Concept alpha 8	causes	Concept alpha 6 x14
+Concept policy 10	leads to	Concept energy 4
+Concept energy 4	increases	Concept carbon 11
+Concept policy 10	increases	Concept delta 7
+Concept carbon 6	causes	Concept delta 8
+Concept delta 7	causes	Concept energy 11 x2
+Concep gamma 11	Leads to	Concept ocean 4
+Concept delta 4	results in	Concept gamma 6 x36
+Concept alpha 6 x14	causes	Concept alpha 3 x38
+Concept delta 8	leads to	Cocept alpha 3
+Concept alpha 3 x38	leads to	Concept ocean 4 x3
+Concept carbon 10	leads to	Concept ocean 5 x17
+Cocept alpha 3	causes	Concept delta 9
+Concept delta 4	increases	Concept carbon 7
+Concept ocean 5 x17	leads to	Concept gamma 5
+Concept alpha 6 x14	influences	Concept climate 10 x2

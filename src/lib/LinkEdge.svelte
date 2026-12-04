@@ -1,6 +1,6 @@
 <script lang="ts">
   import { BaseEdge, EdgeLabel, useInternalNode, type EdgeProps } from '@xyflow/svelte';
-  import { DEFAULT_LINK, type LinkEdge } from './model';
+  import { DEFAULT_LINK, scaleColor, type LinkEdge } from './model';
   import { app } from './state.svelte';
   import { arrow, floatingPath } from './geometry';
   import InlineEditor from './InlineEditor.svelte';
@@ -21,6 +21,22 @@
   const editing = $derived(app.editingId === id);
   const proposal = $derived(app.relabels[id]);
   const fade = $derived(app.replayFade[id]);
+  /** Aggregated maps: all linking phrases with counts. */
+  const phrases = $derived(Array.isArray(data?.phrases) ? (data.phrases as { label: string; count: number }[]) : []);
+  /** Aggregation counts on links only where concepts show them too: not while Analyze or Compare mark the concepts. */
+  const showCounts = $derived(app.panel !== 'analyze' && !app.comparison);
+  const allPhrases = $derived(!!app.meta?.aggregate?.allPhrases && phrases.length > 1 && showCounts);
+  const phraseList = $derived(phrases.map((p) => `${p.label} (${p.count})`).join(', '));
+  const MAX_LINES = 4;
+  /** Color of a phrase count, on the same scale as the link counts (range of the links shown). */
+  const phraseColor = (c: number) => {
+    const [lo, hi] = Array.isArray(data?.range) ? (data.range as [number, number]) : [0, Number(data?.total ?? 1)];
+    return scaleColor(hi > lo ? Math.min(1, Math.max(0, (c - lo) / (hi - lo))) : 0.5);
+  };
+  /** Aggregated maps: how many maps contain the link, as a colored number like on concepts. */
+  const countColor = $derived(
+    typeof data?.count === 'number' && data.total ? scaleColor(typeof data.scale === 'number' ? data.scale : (data.count as number) / (data.total as number)) : null,
+  );
   const replayColor = $derived(fade?.kind === 'added' ? '#16a34a' : fade?.kind === 'removed' ? '#e11d48' : fade?.kind === 'changed' ? '#d97706' : null);
   import { t } from './i18n.svelte';
 </script>
@@ -43,9 +59,16 @@
         style:font-size="{data.fontSize}px"
         style:border-color={replayColor ?? app.edgeOverlay[id]?.color}
         style:opacity={fade?.alpha}
-        title={typeof data.count === 'number' ? `${t('In {k} of {n} maps', { k: data.count, n: data.total as number })}: ${app.sourcesOf(data.sources).map((s) => s.name).join(', ')}` : undefined}
+        class:many={allPhrases}
+        title={typeof data.count === 'number'
+          ? `${t('In {k} of {n} maps', { k: data.count, n: data.total as number })}: ${app.sourcesOf(data.sources).map((s) => s.name).join(', ')}` +
+            (phrases.length > 1 ? `\n${t('Linking phrases: {list}', { list: phraseList })}` : '') +
+            `\n${t('Thicker and darker: found in more maps.')}`
+          : undefined}
         role="button"
         tabindex="-1"
+        onclick={(e) => { if (!editing) { e.stopPropagation(); app.selectEdge(id, e.shiftKey || e.metaKey || e.ctrlKey); } }}
+        onkeydown={(e) => { if (e.key === 'Enter' && !editing) { e.preventDefault(); if (selected) app.editingId = id; else app.selectEdge(id); } }}
         ondblclick={(e) => { e.stopPropagation(); app.editingId = id; }}
       >
         {#if editing}
@@ -58,8 +81,13 @@
               app.editingId = null;
             }}
           />
+        {:else if allPhrases}
+          {#each phrases.slice(0, MAX_LINES) as p (p.label)}
+            <span class="phrase-line">{p.label}<small class="link-count" style:background={phraseColor(p.count).background} style:color={phraseColor(p.count).text}>{p.count}</small></span>
+          {/each}
+          {#if phrases.length > MAX_LINES}<span class="phrase-more">{t('+{n} more', { n: phrases.length - MAX_LINES })}</span>{/if}
         {:else}
-          {data.label || t('add linking phrase')}
+          {data.label || t('add linking phrase')}{#if typeof data.count === 'number' && showCounts}<small class="link-count" style:background={countColor?.background} style:color={countColor?.text}>{data.count}</small>{/if}
         {/if}
       </div>
       {#if proposal}

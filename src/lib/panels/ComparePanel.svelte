@@ -4,6 +4,7 @@
   import { nodeText } from '../model';
   import type { MatchingType } from '../analysis';
   import Section from '../ui/Section.svelte';
+  import Icon from '../ui/Icon.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import ModelPicker from '../ModelPicker.svelte';
   import { fmtDate, t } from '../i18n.svelte';
@@ -25,8 +26,20 @@
 
   const extraNodes = $derived(r ? app.concepts.filter((n) => r.nodeStatus[n.id] === 'extra') : []);
   const extraEdges = $derived(r ? app.links.filter((e) => r.edgeStatus[e.id] === 'extra') : []);
+  /** Dismissed suggestions go to the end of the list. */
+  function byDismissed<T>(kind: 'node' | 'edge', list: T[], id: (x: T) => string = (x) => x as string): T[] {
+    return [...list].sort((a, b) => Number(app.isDismissed(kind, id(a))) - Number(app.isDismissed(kind, id(b))));
+  }
   const missingEdges = $derived(r && ref ? r.missingEdges.map((id) => ref.edges.find((e) => e.id === id)!).filter(Boolean) : []);
   const fuzzy = $derived(r ? app.concepts.filter((n) => r.matchKind[n.id] === 'typo') : []);
+  /** Links whose linking phrase matches only within the allowed typos: own link and the reference phrase. */
+  const fuzzyLinks = $derived(
+    r && ref
+      ? app.links
+          .filter((e) => r.edgeKind[e.id] === 'typo')
+          .map((e) => ({ e, phrase: ref.edges.find((x) => x.id === r.edgeMatchedTo[e.id])?.data.label ?? '' }))
+      : [],
+  );
   // Only the LLM pairs that actually changed the result.
   const llmConcepts = $derived(
     r ? Object.entries(r.matchedTo).filter(([own]) => r.matchKind[own] === 'llm') : [],
@@ -182,22 +195,21 @@
           </div>
         {/each}
       </div>
-      <div class="legend" title={t('Colors of concepts on the map')}>
-        <span><i style:background="var(--ok)"></i> {t('shared')}</span>
-        <span><i style:background="var(--fuzzy)"></i> {t('similar')}</span>
-        <span><i style:background="var(--extra)"></i> {t('only in my map')}</span>
-        <span><i class="dashed"></i> {t('missing')}</span>
-      </div>
+      <p class="cmp-key" title={t('Links on the map use the same colors. Missing concepts and links are listed below, with “Show on map”.')}>
+        <span><i style:background="var(--ok)"><Icon name="check" size={11} weight={3.5} /></i>{t('shared')}</span>
+        <span><i style:background="var(--fuzzy)"><Icon name="approx" size={11} weight={3.5} /></i>{t('similar')}</span>
+        <span><i style:background="var(--extra)"><Icon name="unequal" size={11} weight={3.5} /></i>{t('only in my map')}</span>
+      </p>
     </Section>
 
-    {#if fuzzy.length}
-      <Section title={t('Similar')} count={fuzzy.length}>
+    {#if fuzzy.length || fuzzyLinks.length}
+      <Section title={t('Similar')} count={fuzzy.length + fuzzyLinks.length}>
         {#snippet info()}
-          <p>{t('Concepts that match a reference concept despite small differences in spelling.')}</p>
+          <p>{t('Concepts and linking phrases that match the reference despite small differences in spelling.')}</p>
           <p>{@html t('<b>Adopt</b> renames your concept to the reference wording. <b>Merge</b> appears instead when your map already has a concept with that wording: the two become one. Both can be undone with ⌘/Ctrl Z.')}</p>
         {/snippet}
         {#snippet aside()}
-          <button class="btn small" title={t('Rename all to the reference wording; merge where your map already has it')} onclick={() => app.adoptReference(fuzzy.map((n) => n.id))}>{t('Adopt all')}</button>
+          <button class="btn small" title={t('Rename all to the reference wording; merge where your map already has it')} onclick={() => app.adoptReference([...fuzzy.map((n) => n.id), ...fuzzyLinks.map((x) => x.e.id)])}>{t('Adopt all')}</button>
         {/snippet}
         <ul class="cmp-list">
           {#each fuzzy as n (n.id)}
@@ -206,6 +218,18 @@
                 <i class="dot"></i><span>{nodeText(n.data)} <span class="approx">≈</span> <span class="muted">{refLabel(r.matchedTo[n.id])}</span></span>
               </button>
               {@render adoptButton(n.id, refLabel(r.matchedTo[n.id]))}
+            </li>
+          {/each}
+          {#each fuzzyLinks as { e, phrase } (e.id)}
+            <li class="similar">
+              <button class="cmp-item" title={t('Show on map')} onclick={() => app.focusElement(e.id)}>
+                <i class="dot"></i>{@render propText(ownLabel, e)}<span><span class="approx">≈</span> <span class="muted">{phrase}</span></span>
+              </button>
+              {#if app.links.some((x) => x.id !== e.id && x.data!.label.trim().toLowerCase() === phrase.trim().toLowerCase() && ((x.source === e.source && x.target === e.target) || (x.source === e.target && x.target === e.source)))}
+                <button class="btn small" title={t('This link already exists with “{label}”: merge them', { label: phrase })} onclick={() => app.adoptReference([e.id])}>{t('Merge')}</button>
+              {:else}
+                <button class="btn small" title={t('Use the linking phrase “{label}”', { label: phrase })} onclick={() => app.adoptReference([e.id])}>{t('Adopt')}</button>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -255,26 +279,39 @@
       {#snippet info()}
         <p>{t('Concepts and links of the reference that your map does not have yet. Click one to see where it would go.')}</p>
         <p>{@html t('<b>Show on map</b> adds all of them as dashed suggestions that you can accept (✓) or dismiss (✕).')}</p>
+        <p>{@html t('<b>Hide</b> removes the suggestions again. Accepted ones are part of your map (undo with ⌘/Ctrl Z); dismissed ones stay faded in the list until you bring them back.')}</p>
       {/snippet}
       {#snippet aside()}
         {#if r.missingNodes.length || missingEdges.length}
-          <button class="btn small" title={app.showingMissing ? t('Bring back dismissed suggestions') : t('Show everything missing as dashed suggestions')} onclick={() => app.showMissing()}>{app.showingMissing ? t('Reset') : t('Show on map')}</button>
+          {#if app.showingMissing}
+            <button class="btn small" title={t('Remove the dashed suggestions from the map. What you accepted stays.')} onclick={() => app.hideMissing()}>{t('Hide')}</button>
+          {:else}
+            <button class="btn small" title={t('Show everything missing as dashed suggestions')} onclick={() => app.showMissing()}>{t('Show on map')}</button>
+          {/if}
         {/if}
       {/snippet}
       {#if r.missingNodes.length || missingEdges.length}
         {#if r.missingNodes.length}
           <h4 class="cmp-sub">{t('Concepts')}</h4>
           <ul class="cmp-list">
-            {#each r.missingNodes as id (id)}
-              <li class="missing"><button class="cmp-item" title={t('Show on map')} onclick={() => app.focusReference('node', id)}><i class="dot"></i><span>{refLabel(id)}</span></button></li>
+            {#each byDismissed('node', r.missingNodes) as id (id)}
+              {@const off = app.isDismissed('node', id)}
+              <li class="missing" class:dismissed={off}>
+                <button class="cmp-item" disabled={off} title={off ? t('Dismissed') : t('Show on map')} onclick={() => app.focusReference('node', id)}><i class="dot"></i><span>{refLabel(id)}</span></button>
+                {#if off}<button class="btn small ghost-btn restore" title={t('Show this suggestion on the map again')} onclick={() => app.focusReference('node', id)}>{t('Bring back')}</button>{/if}
+              </li>
             {/each}
           </ul>
         {/if}
         {#if missingEdges.length}
           <h4 class="cmp-sub">{t('Links')}</h4>
           <ul class="cmp-list">
-            {#each missingEdges as e (e.id)}
-              <li class="missing"><button class="cmp-item" title={t('Show on map')} onclick={() => app.focusReference('edge', e.id)}><i class="dot"></i>{@render propText(refLabel, e)}</button></li>
+            {#each byDismissed('edge', missingEdges, (x) => x.id) as e (e.id)}
+              {@const off = app.isDismissed('edge', e.id)}
+              <li class="missing" class:dismissed={off}>
+                <button class="cmp-item" disabled={off} title={off ? t('Dismissed') : t('Show on map')} onclick={() => app.focusReference('edge', e.id)}><i class="dot"></i>{@render propText(refLabel, e)}</button>
+                {#if off}<button class="btn small ghost-btn restore" title={t('Show this suggestion on the map again')} onclick={() => app.focusReference('edge', e.id)}>{t('Bring back')}</button>{/if}
+              </li>
             {/each}
           </ul>
         {/if}

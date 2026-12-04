@@ -1,0 +1,27 @@
+Concept delta 4	results in	Concept delta 1 x18
+Concept delta 4	results in	Concept policy 8
+Concept policy 8	causes	Concept beta 4 x10
+Concept delta 4	leads to	Concept carbon 6 x25
+Concept carbon 6 x25	causes	Concept policy 7
+Concept policy 7	results in	Concept carbon 9
+Concept beta 4 x10	results in	Concept carbon 3
+Concept beta 4 x10	influences	Concept gamma 10 x48
+Concept carbon 9	causes	Concept carbon 2
+Concept delta 1 x18	causes	Concept policy 10
+Concept delta 1 x18	causes	Concept policy 3
+Concept delta 1 x18	causes	Concept carbon 1
+Concept carbon 3	causes	Concept energy8
+Concept delta 1 x18	causes	Concept ocean 9
+Concept gamma 10 x48	increases	Concept energy 2
+Concept policy 3	causes	Concept policy 5
+Concept carbon 6 x25	results in	Concept gamma 11
+Concept gamma 10 x48	causes	Concept forest 1
+Concept delta 4	results in	Concept forest 5
+Concept beta 4 x10	causes	Concept ocean 9 x45
+Concept carbon 2	leads to	Concept forest 9
+Concept energy 2	influences	Concept foest 4
+Concept energy8	causes	Concept forest 0
+Concept policy 8	results in	Concept delta 9
+Concept forest 0	leads to	Conceptdelta 0
+Concept delta 1 x18	Results in	Cocept ocean 3
+Concept policy 7	causes	Concept energy 7

@@ -1,0 +1,28 @@
+Concept alpha 11 x34	results in	Concept policy 1
+Concept alpha 11 x34	leads to	Concept alpha 7
+Concept policy 1	increases	Concept carbon 5 x35
+Concept alpha 7	increases	Concept delta 6
+Concept carbon 5 x35	leads to	Concept delta 5 x12
+Concept alpha 11 x34	causes	Cocept energy 3
+Cocept energy 3	increases	Concept carbon 2
+Concept alpha 11 x34	causes	Concept gamma 10
+Concept alpha 7	causes	Concept ocean 2
+Concept carbon 5 x35	leads to	Concept delta 8 x47
+Cocept energy 3	Leads to	Cocept energy 10
+Concept alpha 7	leads to	Concept fores 2
+Concept alpha 7	causes	Concept alpha 0 x8
+Concept alpha 11 x34	causes	Concept delta 4
+Concept carbon 5 x35	causes	Concept gamma 2
+Concept alpha 7	causes	Concept alpha 2
+Concept delta 4	influences	Concept energy 3
+Cocept energy 10	increases	Concept beta 8
+Concept fores 2	causes	Concept beta 11
+Cocept energy 3	influences	Concept alpha 11
+Cocept energy 10	leads to	Concept forest 4
+Cocept energy 3	influences	Concept ocean 0
+Concept alpha 11 x34	causes	Concept dela 5
+Concept delta 6	results in	Concept climate4
+Concept gamma 10	influences	Concept carbon 2 x1
+Concept delta 4	leads to	Concept ocean 6
+Concept fores 2	causes	Concept policy 11 x39
+Concept ocean 2	causes	Concept policy 6

@@ -1,0 +1,24 @@
+Concept energy 10 x44	results in	Concept carbon 4
+Concept carbon 4	results in	Concept policy 8
+Concept carbon 4	leads to	Concept carbon 6
+Concept energy 10 x44	leads to	Concept policy 6 x21
+Concept policy 6 x21	leads to	Concept delta 5
+Concept carbon 4	causes	Concept energy 3
+Concept carbon 6	leads to	Concept beta 2
+Concept policy 8	influences	Concept gamma 4
+Concept gamma 4	influences	Concept policy 6
+Concept gamma 4	causes	Concept carbon 2
+Concept carbon 4	leads to	Concept gamma 1
+Concept beta 2	results in	Concept forest 6
+Concept policy 6 x21	leads to	Concept ocean 3 x24
+Concept ocean 3 x24	leads to	Concept ocean 11
+Concept energy 10 x44	causes	Concept climate 5
+Concept policy 6	leads to	Concept climate 10 x33
+Concept policy 6 x21	causes	Concept energy 5
+Concept energy 5	influences	Concept ocean 8 x46
+Concept policy 6 x21	causes	Concept energy 6
+Concept forest 6	causes	Concept beta 11
+Concept beta 2	influences	Concept alpha 1
+Concept ocean 3 x24	causes	Concept beta 4
+Concept policy 8	influences	Concept carbon 8
+Concept ocean 3 x24	causes	Concept delta 11

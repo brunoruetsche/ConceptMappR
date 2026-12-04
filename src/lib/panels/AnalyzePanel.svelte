@@ -6,6 +6,7 @@
   import Section from '../ui/Section.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import { t } from '../i18n.svelte';
+  import { scaleColor } from '../model';
 
   const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(2));
   const m = $derived(app.measures!);
@@ -53,7 +54,7 @@
       {#each rows as r (r.id)}
         <button class="bar-row" title={t('Show on map')} onclick={() => app.focusElement(r.id)}>
           <span class="bar-label">{r.label}</span>
-          <span class="bar"><span style:width="{(r.v / max) * 100}%"></span></span>
+          <span class="bar"><span style:width="{(r.v / max) * 100}%" style:background={scaleColor(max ? r.v / max : 0).background}></span></span>
           <span class="bar-value">{fmt(r.v)}</span>
         </button>
       {/each}

@@ -130,17 +130,22 @@ export function buildWorkbook({ map, date, comparison, sources }: WorkbookInput)
     sheet(
       t('Links'),
       [
-        head(t('From'), t('Linking phrase'), t('To'), t('Direction'), ...(cmp ? [t('Comparison')] : []), ...(agg ? [t('In maps'), t('Share of maps'), t('Maps')] : [])),
+        head(t('From'), t('Linking phrase'), t('To'), t('Direction'), ...(cmp ? [t('Comparison')] : []), ...(agg ? [t('In maps'), t('Share of maps'), t('Maps'), t('Linking phrases')] : [])),
         ...map.edges.map((e): Row => [
           text(label.get(e.source)),
           text(e.data.label),
           text(label.get(e.target)),
           text(arrow(e.data.direction)),
           ...(cmp ? [text(cmp.edgeStatus[e.id] === 'shared' ? t('shared') : t('only in my map'))] : []),
-          ...(agg ? [num(Number(e.data.count ?? 0)), pct(Number(e.data.count ?? 0) / total), text(names(e.data.sources))] : []),
+          ...(agg
+            ? [
+                num(Number(e.data.count ?? 0)), pct(Number(e.data.count ?? 0) / total), text(names(e.data.sources)),
+                text(Array.isArray(e.data.phrases) ? (e.data.phrases as { label: string; count: number }[]).map((p) => `${p.label} (${p.count})`).join(', ') : ''),
+              ]
+            : []),
         ]),
       ],
-      [30, 24, 30, 10, ...(cmp ? [18] : []), ...(agg ? [10, 13, 50] : [])],
+      [30, 24, 30, 10, ...(cmp ? [18] : []), ...(agg ? [10, 13, 50, 40] : [])],
     ),
   );
 
@@ -184,15 +189,16 @@ export function buildWorkbook({ map, date, comparison, sources }: WorkbookInput)
       sheet(
         t('All links'),
         [
-          head(t('From'), t('Linking phrase'), t('To'), t('Direction'), t('In maps'), t('Share of maps'), t('Shown'), t('Maps')),
+          head(t('From'), t('Linking phrase'), t('To'), t('Direction'), t('In maps'), t('Share of maps'), t('Shown'), t('Maps'), t('Linking phrases')),
           ...[...agg.edges]
             .sort((a, b) => b.count - a.count)
             .map((e): Row => [
               text(aggLabel.get(e.source)), text(e.label), text(aggLabel.get(e.target)), text(arrow(e.direction)),
               num(e.count), pct(e.count / total), text(shownE.has(e.id) ? t('yes') : t('no')), text(list(e.maps)),
+              text(e.phrases?.map((p) => `${p.label} (${p.count})`).join(', ')),
             ]),
         ],
-        [30, 24, 30, 10, 10, 13, 8, 50],
+        [30, 24, 30, 10, 10, 13, 8, 50, 40],
       ),
       sheet(
         t('Source maps'),

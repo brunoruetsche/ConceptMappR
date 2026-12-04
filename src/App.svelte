@@ -12,6 +12,7 @@
   import AssistantPanel from './lib/panels/AssistantPanel.svelte';
   import Login from './lib/Login.svelte';
   import Logo from './lib/ui/Logo.svelte';
+  import Icon from './lib/ui/Icon.svelte';
   import { LANGS, lang, setLang, t, tn } from './lib/i18n.svelte';
   import { decodeShared, sharedCodeInUrl } from './lib/share';
   import SendDialog from './lib/SendDialog.svelte';
@@ -223,28 +224,22 @@
         <button class="btn" onclick={() => (menu = menu === 'export' ? null : 'export')}>{t('Export')} ▾</button>
         {#if menu === 'export'}
           <div class="menu right export-menu" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
-            <button onclick={() => { menu = null; app.dialog = 'send'; }}>
-              <span class="menu-label">{t('Send map…')}</span><span class="menu-hint">{t('As a link, e.g. to your teacher')}</span>
-            </button>
-            <hr />
-            <div class="menu-info"><strong>{t('Export this map')}</strong>{t('Save the open map as a file, to use elsewhere or send to someone.')}</div>
+            {#snippet item(icon: Parameters<typeof Icon>[1]['name'], label: string, hint: string, run: () => void)}
+              <button class="menu-item" role="menuitem" title={hint} onclick={() => { menu = null; run(); }}><Icon name={icon} /><span>{label}</span></button>
+            {/snippet}
+            <span class="menu-group">{t('Share')}</span>
+            {@render item('send', t('Send map…'), t('As a link, e.g. to your teacher'), () => (app.dialog = 'send'))}
             <span class="menu-group">{t('Picture')}</span>
-            <button onclick={() => { menu = null; app.exportAs('png'); }}>{t('Image (PNG)')}</button>
-            <button onclick={() => { menu = null; app.exportAs('svg'); }}>{t('Vector image (SVG)')}</button>
+            {@render item('image', t('Image (PNG)'), t('For documents and presentations'), () => app.exportAs('png'))}
+            {@render item('vector', t('Vector image (SVG)'), t('Sharp at any size, editable in drawing programs'), () => app.exportAs('svg'))}
             <span class="menu-group">{t('Data')}</span>
-            <button onclick={() => { menu = null; app.exportAs('json'); }}>
-              <span class="menu-label">{t('ConceptMappR map (JSON)')}</span><span class="menu-hint">{t('Open again with + New map → From files or links…')}</span>
-            </button>
-            <button onclick={() => { menu = null; app.exportAs('cxl'); }}>CmapTools (CXL)</button>
-            <button onclick={() => { menu = null; app.exportAs('xlsx'); }}>
-              <span class="menu-label">{t('Analysis (Excel)')}</span><span class="menu-hint">{t('Measures, concepts, links, comparison and aggregation in one file')}</span>
-            </button>
-            <button onclick={() => { menu = null; app.exportAs('xlsx-edges'); }}>{t('Edge list (Excel)')}</button>
-            <button onclick={() => { menu = null; app.exportAs('csv'); }}>{t('Edge list (CSV)')}</button>
+            {@render item('chart', t('Analysis (Excel)'), t('Measures, concepts, links, comparison and aggregation in one file'), () => app.exportAs('xlsx'))}
+            {@render item('table', t('Edge list (Excel)'), t('Concept, linking phrase, concept: one link per row'), () => app.exportAs('xlsx-edges'))}
+            {@render item('file', t('Edge list (CSV)'), t('Concept, linking phrase, concept: one link per row'), () => app.exportAs('csv'))}
+            {@render item('braces', t('ConceptMappR map (JSON)'), t('Open again with + New map → From files or links…'), () => app.exportAs('json'))}
+            {@render item('network', 'CmapTools (CXL)', t('For CmapTools'), () => app.exportAs('cxl'))}
             <hr />
-            <button class="menu-aside" onclick={() => { menu = 'user'; }}>
-              <span class="menu-label">{t('Back up all maps instead…')}</span><span class="menu-hint">{t('The profile backup is in the profile menu')}</span>
-            </button>
+            <button class="menu-item" role="menuitem" title={t('The profile backup is in the profile menu')} onclick={() => { menu = 'user'; }}><Icon name="archive" /><span>{t('Back up all maps…')}</span></button>
           </div>
         {/if}
       </div>

@@ -1,0 +1,25 @@
+Concept alpha 0	leads to	Concept ocean0
+Concept ocean0	leads to	Concept climate 3
+Concept climate 3	influences	Concept gamma 7
+Concept gamma 7	results in	Concept alpha 3
+Concept ocean0	causes	Concept ocean 8
+Concept gamma 7	increases	Concept carbon 10
+Concept alpha 3	results in	Concpt ocean 8
+Concept alpha 3	increases	Concept forest 5
+Concept gamma 7	causes	Concept clmate 1
+Concept alpha 0	causes	Concept climate 1
+Concept climate 3	causes	Concept policy 5
+Concept climate 3	causes	Cocept policy 10
+Concept forest 5	Causes	Concept delta 4
+Concept carbon 10	Influences	Concept gamma 4
+Concpt ocean 8	results in	Concept climate 6
+Concept climate 6	leads to	Concept alpha 4
+Concept gamma 4	causes	Concept alpha6
+Concept alpha 4	Causes	Concept climate 10
+Concpt ocean 8	causes	Concept bet 9
+Concept climate 10	causes	Concept policy 9
+Cocept policy 10	causes	Concept carbon 9
+Concept alpha 0	causes	Concept alpha 10
+Concept policy 9	causes	Concept energy 9 x26
+Concept energy 9 x26	causes	Concept gamma 10 x14
+Concept policy 5	leads to	Concept delta 7

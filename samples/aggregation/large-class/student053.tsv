@@ -1,0 +1,28 @@
+Concept beta9	causes	Concept beta 4
+Concept beta9	causes	Concept climate 11
+Concept beta 4	causes	Concept energy 5 x32
+Concept climate 11	causes	Concept policy 9
+Concept policy 9	results in	Concept carbon 8
+Concept carbon 8	leads to	Concept beta 5
+Concept beta 4	Causes	Concept carbon 0
+Concept beta 4	leads to	Concept energy 11 x37
+Concept energy 11 x37	causes	Concept alpha 9
+Concept policy 9	leads to	Concept carbon 1
+Concept beta9	leads to	Concept alpha 10
+Concept alpha 9	causes	Concept beta 2
+Concept climate 11	results in	Concept alpha 5
+Concept carbon 1	leads to	Concept ocean 8
+Concept alpha 10	causes	Concept energy 4
+Concept energy 5 x32	causes	Concept delta 6
+Concept alpha 9	causes	Concept forest 10
+Concept carbon 0	leads to	Concept forest 5
+Concept energy 11 x37	Influences	Concept carbon 3 x12
+Concept alpha 9	influences	Concept policy 5
+Concept energy 4	causes	Concept delta9
+Concept forest 5	causes	Concept policy 7
+Concept alpha 10	results in	Concept gamma 11
+Concept forest 10	leads to	Concept forest 8 x17
+Concept beta 4	causes	Concept carbon 5
+Concept alpha 5	causes	Concept carbon 2
+Concept alpha 5	leads to	Concept delta 1
+Concept alpha 9	increases	Concept beta 10

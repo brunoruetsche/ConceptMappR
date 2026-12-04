@@ -1,6 +1,12 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
+import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
 
 const elk = new ELK();
+
+/** From this many concepts on, the organic layout uses a force simulation instead of ELK. */
+const LARGE = 120;
+/** From this many links per concept on, the organic layout also uses the force simulation. */
+const DENSE = 3;
 
 export type LayoutKind = 'hierarchical' | 'organic' | 'grid';
 type Box = { id: string; w: number; h: number };
@@ -15,6 +21,11 @@ export async function computeLayout(
     const cols = Math.max(1, Math.ceil(Math.sqrt(nodes.length)));
     return new Map(nodes.map((n, i) => [n.id, { x: (i % cols) * 220, y: Math.floor(i / cols) * 140 }]));
   }
+  // Large maps (e.g. aggregated ones): ELK's layouts grow far too slow (9 s for 300 concepts,
+  // a minute for 700), a force simulation takes well under a second. Dense maps (many links per
+  // concept, typical for aggregated maps): the stress layout packs them into a tight ball that
+  // overlap removal can only stretch into a column; the force simulation spreads them out.
+  if (kind === 'organic' && (nodes.length > LARGE || edges.length > DENSE * nodes.length)) return forceLayout(nodes, edges);
   const ids = new Set(nodes.map((n) => n.id));
   const graph = await elk.layout({
     id: 'root',
@@ -38,7 +49,9 @@ export async function computeLayout(
         id: e.id,
         sources: [e.source],
         targets: [e.target],
-        labels: e.label ? [{ text: e.label, width: e.label.length * 7 + 16, height: 22 }] : [],
+        // Only the layered layout makes room for linking phrases; the stress layout does not use them,
+        // and with them it becomes about 45 times slower (24 s instead of 0.5 s for 65 concepts, 250 links).
+        labels: kind === 'hierarchical' && e.label ? [{ text: e.label, width: e.label.length * 7 + 16, height: 22 }] : [],
       })),
   });
   const pos = new Map((graph.children ?? []).map((c) => [c.id, { x: c.x ?? 0, y: c.y ?? 0 }]));
@@ -81,4 +94,23 @@ export function removeOverlaps(nodes: Box[], pos: Map<string, { x: number; y: nu
     }
     if (!moved) return;
   }
+}
+
+/** Organic layout for large maps: a force simulation (d3-force), then overlaps removed. */
+function forceLayout(nodes: Box[], edges: { source: string; target: string }[]) {
+  type N = SimulationNodeDatum & Box;
+  const sim: N[] = nodes.map((n) => ({ ...n }));
+  const ids = new Set(nodes.map((n) => n.id));
+  const links = edges.filter((e) => ids.has(e.source) && ids.has(e.target) && e.source !== e.target).map((e) => ({ source: e.source, target: e.target }));
+  forceSimulation(sim)
+    .force('link', forceLink<N, SimulationLinkDatum<N>>(links).id((d) => d.id).distance(230).strength(0.3))
+    .force('charge', forceManyBody().strength(-1400))
+    .force('collide', forceCollide<N>((d) => Math.hypot(d.w, d.h) / 2 + 12))
+    .force('x', forceX(0).strength(0.04))
+    .force('y', forceY(0).strength(0.04))
+    .stop()
+    .tick(300);
+  const pos = new Map(sim.map((d) => [d.id, { x: (d.x ?? 0) - d.w / 2, y: (d.y ?? 0) - d.h / 2 }]));
+  removeOverlaps(nodes, pos);
+  return pos;
 }

@@ -1,0 +1,28 @@
+Concept energy 3	causes	Concept delta 5 x16
+Concept energy 3	causes	Concept alpha 3
+Concept energy 3	increases	Concept climate 10
+Concept climate 10	leads to	Concept energy 1
+Concept alpha 3	causes	Concept delta 11
+Concept delta 5 x16	influences	Concept carbon 10
+Concept carbon 10	causes	Concept gamma 0
+Concept delta 11	causes	Concept energy 4
+Concept energy 1	causes	Concept climate 2
+Concept climate 2	results in	Concpt ocean 9
+Concept alpha 3	causes	Concept beta 10
+Concept energy 1	causes	Concept forest 3
+Concept delta 11	Causes	Concept beta 8
+Concpt ocean 9	results in	Concept alpha 5
+Concept climate 10	causes	Concept climate 4
+Concept delta 5 x16	causes	Concept ocean 0
+Concept climate 4	results in	Concept ocean 10
+Concept energy 3	Causes	Concept beta 6
+Concept delta 11	results in	Concept bta 1
+Concept energy 1	results in	Concept delta 8 x46
+Concept ocean 0	causes	Concept policy 11
+Concept delta 8 x46	leads to	Concept gmma 7
+Concept energy 4	causes	Concept beta 5
+Concept ocean 0	causes	Concept polic 1
+Concept policy 11	results in	Concept policy 9
+Concpt ocean 9	causes	Concept gamma 3
+Concept policy 9	results in	Concept forest 8
+Concpt ocean 9	leads to	Concept alpha 0

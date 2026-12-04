@@ -1,31 +1,37 @@
 <script lang="ts">
   import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/svelte';
-  import { DEFAULT_NODE, type ConceptNode } from './model';
+  import { DEFAULT_NODE, scaleColor, type ConceptNode } from './model';
   import { app } from './state.svelte';
   import InlineEditor from './InlineEditor.svelte';
+  import Icon from './ui/Icon.svelte';
 
   let { id, data, selected, width }: NodeProps<ConceptNode> = $props();
 
   const editing = $derived(app.editingId === id);
   const overlay = $derived(app.nodeOverlay[id]);
   const fade = $derived(app.replayFade[id]);
+  /** Aggregated maps: how many maps contain the concept, as a colored number like in Analyze. */
+  const aggColor = $derived(
+    typeof data.count === 'number' && data.total ? scaleColor(typeof data.scale === 'number' ? data.scale : (data.count as number) / (data.total as number)) : null,
+  );
   const proposal = $derived(app.relabels[id]);
   const polygon = $derived(data.shape === 'diamond' || data.shape === 'hexagon');
   const imageOnly = $derived(!!data.image && data.imageMode !== 'caption');
   const points = $derived(data.shape === 'diamond' ? '50,1 99,50 50,99 1,50' : '14,1 86,1 99,50 86,99 14,99 1,50');
   const sides = [Position.Top, Position.Right, Position.Bottom, Position.Left];
   import { t } from './i18n.svelte';
+  /** Comparison marks, drawn so they sit exactly in the middle of the badge. */
+  const MARKS: Record<string, 'check' | 'approx' | 'unequal'> = { '✓': 'check', '≈': 'approx', '≠': 'unequal' };
 </script>
 
 <div
-  class={['concept', `shape-${data.shape}`, fade && `replay-${fade.kind}`, { 'own-fill': data.fill !== DEFAULT_NODE.fill, 'own-stroke': data.stroke !== DEFAULT_NODE.stroke, 'own-text': data.textColor !== DEFAULT_NODE.textColor, sized: !!width, 'image-only': imageOnly, 'has-image': !!data.image, selected, ringed: !!overlay?.ring }]}
+  class={['concept', `shape-${data.shape}`, fade && `replay-${fade.kind}`, { 'own-fill': data.fill !== DEFAULT_NODE.fill, 'own-stroke': data.stroke !== DEFAULT_NODE.stroke, 'own-text': data.textColor !== DEFAULT_NODE.textColor, sized: !!width, 'image-only': imageOnly, 'has-image': !!data.image, selected }]}
   style:opacity={fade?.alpha}
   style:--fill={data.fill}
   style:--fill-base={data.fill}
   style:--stroke={data.stroke}
   style:--text={data.textColor}
   style:font-size="{data.fontSize}px"
-  style:--overlay={overlay?.ring}
   title={overlay?.title}
   role="button"
   tabindex="-1"
@@ -64,8 +70,8 @@
     </div>
   {/if}
 
-  {#if overlay?.badge}<span class="badge" class:measure={!!overlay.badgeColor} style:background={overlay.badgeColor} style:color={overlay.badgeText}>{overlay.badge}</span>
-  {:else if typeof data.count === 'number'}<span class="agg-count" title={`${t('In {k} of {n} maps', { k: data.count, n: data.total as number })}: ${app.sourcesOf(data.sources).map((s) => s.name).join(', ')}` + (Array.isArray(data.variants) ? `\n${t('Also written as: {labels}', { labels: data.variants.join(', ') })}` : '')}>{data.count}/{data.total}</span>{/if}
+  {#if overlay?.badge}<span class="badge" style:background={overlay.badgeColor} style:color={overlay.badgeText}>{#if MARKS[overlay.badge]}<Icon name={MARKS[overlay.badge]} size={15} weight={3} />{:else}{overlay.badge}{/if}</span>
+  {:else if typeof data.count === 'number'}<span class="badge" style:background={aggColor?.background} style:color={aggColor?.text} title={`${t('In {k} of {n} maps', { k: data.count, n: data.total as number })}: ${app.sourcesOf(data.sources).map((s) => s.name).join(', ')}` + (Array.isArray(data.variants) ? `\n${t('Also written as: {labels}', { labels: data.variants.join(', ') })}` : '') + `\n${t('Larger and darker: found in more maps.')}`}>{data.count}/{data.total}</span>{/if}
 
   {#if proposal}
     <div class="relabel-chip nodrag" title={proposal.rationale}>

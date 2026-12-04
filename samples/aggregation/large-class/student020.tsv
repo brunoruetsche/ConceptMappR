@@ -1,0 +1,28 @@
+Concept forest 4	causes	Concept gamma 6
+Concept gamma 6	Leads to	Concept beta 4 x33
+Concept forest 4	causes	Concept forest 9
+Concept gamma 6	influences	Concept policy 6
+Concept gamma 6	leads to	Concept policy 2 x44
+Concept beta 4 x33	causes	Concept carbon 3
+Concept beta 4 x33	influences	Concept climate 0 x41
+Concept gamma 6	causes	Concept beta 3
+Concept climate 0 x41	results in	Concept climate 0
+Concept carbon 3	causes	Concept beta 9
+Concept beta 3	leads to	Concept forest 0
+Concept forest 4	causes	Concept gamma 2
+Concept climate 0	causes	Concept carbon 7
+Concept carbon 7	causes	Cncept delta 3
+Concept beta 3	leads to	Concept ocean 6
+Concept beta 4 x33	influences	Concept beta 10
+Concept gamma 6	causes	Concept gamma 3 x16
+Concept gamma 6	causes	Concept alpha 10
+Concept climate 0	influences	Concept bea 3
+Concept beta 10	Causes	Concept delta 4
+Concept climate 0	leads to	Concept ocean 10 x46
+Concept gamma 6	causes	Concept carbon 2
+Concept beta 10	causes	Concept policy 9
+Concept climate 0 x41	causes	Concept beta 2
+Concept carbon 2	leads to	Conept climate 8
+Concept delta 4	causes	Concept gamma 7
+Concept gamma 6	leads to	Concept climate 1 x18
+Concept climate 1 x18	leads to	Concept gamma 1

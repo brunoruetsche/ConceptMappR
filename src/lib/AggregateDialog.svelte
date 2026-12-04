@@ -101,13 +101,14 @@
   <input id="agg-title" class="field" bind:value={title} placeholder={defaultTitle} />
 
   {#snippet footer()}
-    <button class="btn ghost-btn" onclick={onclose}>{t('Cancel')}</button>
+    <button class="btn ghost-btn" disabled={busy} onclick={onclose}>{t('Cancel')}</button>
     <button
       class="btn primary"
       disabled={selected.length < 2 || busy || (opt.matching === 'llm' && !llmReady)}
       onclick={create}
       title={selected.length < 2 ? t('Choose at least two maps.') : opt.matching === 'llm' && !llmReady ? t('No language model connected') : ''}
     >
+      {#if busy}<span class="spinner"></span>{/if}
       {busy ? (opt.matching === 'llm' ? t('The model is matching…') : t('Aggregating…')) : tn(selected.length, 'Aggregate {n} map', 'Aggregate {n} maps')}
     </button>
   {/snippet}
