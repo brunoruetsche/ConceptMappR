@@ -1,0 +1,154 @@
+/*
+  The "Fresh" design: airy glass panels over two soft colour glows, underlined
+  tabs, a single accent colour. Colours come from a palette (data-palette on
+  <html>); the palettes below only set colour tokens. Canvas styles (View menu)
+  are separate.
+*/
+
+:root {
+  --font: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius: 16px;
+  --ring: color-mix(in srgb, var(--accent) 22%, transparent);
+  --accent-shadow: color-mix(in srgb, var(--accent) 28%, transparent);
+  --topbar-bg: rgba(255, 255, 255, 0.6);
+  --card-bg: rgba(255, 255, 255, 0.72);
+  --shadow-sm: 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent);
+  --shadow: 0 1px 2px color-mix(in srgb, var(--ink) 5%, transparent), 0 8px 24px color-mix(in srgb, var(--ink) 7%, transparent);
+  --shadow-lg: 0 4px 8px color-mix(in srgb, var(--ink) 6%, transparent), 0 20px 44px color-mix(in srgb, var(--ink) 13%, transparent);
+  font-feature-settings: normal;
+}
+
+/* ---------- Palettes ---------- */
+:root,
+:root[data-palette='ocean'] {
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #e8f0fe;
+  --bg: #f4f7fc;
+  --canvas: #f9fbfe;
+  --surface: #ffffff;
+  --subtle: #eaf0f9;
+  --hover: #f5f8fd;
+  --border: #dde5f0;
+  --border-strong: #c7d3e6;
+  --text: #0f1c33;
+  --text-2: #2b3a55;
+  --muted: #5f6f88;
+  --ink: #0f1c33;
+  --glow-1: #d6e6ff;
+  --glow-2: #ffe1dc;
+}
+:root[data-palette='plum'] {
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-soft: #f1eafe;
+  --bg: #f7f5fc;
+  --canvas: #fbfaff;
+  --subtle: #efebf9;
+  --hover: #f9f7fe;
+  --border: #e6e0f3;
+  --border-strong: #d3c9ea;
+  --text: #1f1633;
+  --text-2: #3d3357;
+  --muted: #6f6787;
+  --ink: #1f1633;
+  --glow-1: #ebe3ff;
+  --glow-2: #ccf5e3;
+}
+:root[data-palette='coral'] {
+  --accent: #e0533a;
+  --accent-hover: #c4412a;
+  --accent-soft: #fdece7;
+  --bg: #fcf7f4;
+  --canvas: #fefbf9;
+  --subtle: #f6ece6;
+  --hover: #fdf8f5;
+  --border: #f0e2da;
+  --border-strong: #e3cfc3;
+  --text: #2a1a14;
+  --text-2: #4a342a;
+  --muted: #84695d;
+  --ink: #2a1a14;
+  --glow-1: #ffdccb;
+  --glow-2: #fff0b8;
+}
+:root[data-palette='citrus'] {
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef0ff;
+  --bg: #f6f7fb;
+  --canvas: #fafbfe;
+  --subtle: #eceef8;
+  --hover: #f7f8fd;
+  --border: #e1e4f0;
+  --border-strong: #cdd2e6;
+  --text: #13152e;
+  --text-2: #33375a;
+  --muted: #676b86;
+  --ink: #13152e;
+  --glow-1: #dfe3ff;
+  --glow-2: #e6f9b8;
+}
+:root[data-palette='mint'] {
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --accent-soft: #e2f6f2;
+  --bg: #f2f9f6;
+  --canvas: #f7fcfa;
+  --subtle: #e8f4ef;
+  --hover: #f4faf8;
+  --border: #dcece5;
+  --border-strong: #c5ddd2;
+  --text: #0f2a24;
+  --text-2: #2a4a42;
+  --muted: #5f7f76;
+  --ink: #0f2a24;
+  --glow-1: #ccf5ea;
+  --glow-2: #fdf6c9;
+}
+
+/* ---------- Fresh layout ---------- */
+.app {
+  background:
+    radial-gradient(900px 420px at 0% 0%, var(--glow-1) 0%, transparent 60%),
+    radial-gradient(700px 420px at 100% 100%, var(--glow-2) 0%, transparent 60%),
+    var(--bg);
+}
+.topbar { backdrop-filter: blur(16px) saturate(1.4); }
+.library,
+.sidepanel { background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(16px); }
+.brand { display: inline-flex; color: var(--accent); }
+.btn { border-radius: 10px; }
+.btn.primary { box-shadow: 0 6px 16px var(--accent-shadow); }
+.tabs { background: transparent; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0; margin: 6px 18px 0; }
+.tabs button { border-radius: 0; border-bottom: 2px solid transparent; padding-block: 10px; }
+.tabs button.active { background: transparent; box-shadow: none; color: var(--accent); border-bottom-color: var(--accent); }
+.section h3,
+.lib-title { color: var(--accent); }
+.maps li.active { background: linear-gradient(90deg, var(--accent-soft), transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.login-mark { display: inline-flex; color: var(--accent); }
+.login h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; margin-top: 8px; }
+.login-card { border-radius: 26px; }
+.toast { background: var(--ink); border-radius: 14px; }
+
+/* ---------- Palette picker (preview only) ---------- */
+.design-picker {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-lg);
+  font-size: 12px;
+}
+.design-picker .dp-label { padding: 0 6px 0 10px; color: var(--muted); }
+.design-picker button { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; border-radius: 999px; padding: 4px 10px 4px 5px; color: var(--text-2); }
+.design-picker button:hover { background: var(--subtle); }
+.design-picker button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.design-picker .sw { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }

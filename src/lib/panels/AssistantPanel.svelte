@@ -88,38 +88,39 @@
 
 <div class="panel-body assistant">
   <Section title="Model">
+    {#snippet info()}
+      <p>The language model that gives feedback. It runs on a server you choose; your map is sent to it with each request, so use one on this computer or a Swiss-hosted one.</p>
+      <p>Under <b>Connection</b>: <code>/llm/v1</code> is forwarded by the dev server to Ollama on this computer (<code>LLM_TARGET</code>, default <code>http://localhost:11434</code>). Any OpenAI-compatible endpoint works, e.g. vLLM.</p>
+    {/snippet}
     <ModelPicker />
   </Section>
 
   <Section title="Feedback">
+      {#snippet info()}
+        <p><b>Coach me</b>: the assistant points you to what to look at and asks guiding questions, without giving away the answer. Best while learning.</p>
+        <p><b>Direct feedback</b>: the assistant says plainly what is missing, unclear or incorrect, and how to fix it. Best for a quick check or a final revision.</p>
+        <p>This applies to <i>Review map</i>, <i>Discuss selection</i> and your questions. <i>Suggest improvements</i> always proposes concrete changes that you can accept or dismiss.</p>
+      {/snippet}
       <Segmented
         value={s.style}
         onchange={(style) => app.setLlm({ ...s, style })}
-        options={[{ value: 'socratic', label: 'Coach me', title: 'Guiding questions' }, { value: 'direct', label: 'Direct feedback' }]}
+        options={[
+          { value: 'socratic', label: 'Coach me', title: 'Guiding questions instead of answers' },
+          { value: 'direct', label: 'Direct feedback', title: 'Says plainly what to fix' },
+        ]}
       />
-      <p class="hint style-hint">
-        {#if s.style === 'socratic'}
-          <b>Coach me:</b> the assistant points you to what to look at and asks guiding questions, but does not give
-          away the answer. You improve the map yourself. Best while learning.
-        {:else}
-          <b>Direct feedback:</b> the assistant says plainly what is missing, unclear or incorrect, and how to fix it.
-          Best for a quick check or a final revision.
-        {/if}
-        This applies to <i>Review map</i>, <i>Discuss selection</i> and your own questions. <i>Suggest improvements</i>
-        always proposes concrete changes that you can accept or dismiss.
-      </p>
       {#if app.refMap}
         <label class="check"><input type="checkbox" bind:checked={useReference} /> Use reference map “{app.refMap.title}”</label>
       {/if}
       <div class="actions">
-        <button class="btn" disabled={!!busy} onclick={() => send('Please review my concept map as a whole: structure, important missing concepts or links, vague linking phrases, and anything that seems incorrect.')}>Review map</button>
-        <button class="btn" disabled={!!busy || (!app.selectedNodes.length && !app.selectedEdges.length)} onclick={discussSelection} title="Select a concept or link first">Discuss selection</button>
-        <button class="btn primary" disabled={!!busy} onclick={runSuggest}>{busy === 'suggest' ? 'Thinking…' : 'Suggest improvements'}</button>
+        <button class="btn" title="Feedback on the whole map" disabled={!!busy} onclick={() => send('Please review my concept map as a whole: structure, important missing concepts or links, vague linking phrases, and anything that seems incorrect.')}>Review map</button>
+        <button class="btn" disabled={!!busy || (!app.selectedNodes.length && !app.selectedEdges.length)} onclick={discussSelection} title="Talk about the selected concept or link">Discuss selection</button>
+        <button class="btn primary" title="Concrete changes, shown as dashed elements you can accept (✓) or dismiss (✕)" disabled={!!busy} onclick={runSuggest}>{busy === 'suggest' ? 'Thinking…' : 'Suggest improvements'}</button>
       </div>
   </Section>
 
   {#if app.openSuggestions.length}
-    <Section title="Suggestions ({app.openSuggestions.length})">
+    <Section title="Suggestions" count={app.openSuggestions.length}>
       {#snippet aside()}<button class="btn small ghost-btn" onclick={() => app.clearSuggestions()}>Clear all</button>{/snippet}
       <ul class="suggestions">
         {#each app.openSuggestions as x (x.key)}
@@ -149,10 +150,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="chat" onclick={onChatClick}>
     {#if !messages.length && !error}
-      <p class="hint">
-        Ask about your map, or use the buttons above. Your map is sent to the configured model with every message.
-        Suggestions appear as dashed elements that you can accept (✓) or dismiss (✕).
-      </p>
+      <p class="hint">Ask about your map, or use the buttons above. Your map is sent to the model with every message.</p>
     {/if}
     {#each messages as m, i (i)}
       {#if m.role === 'assistant' && m.content}

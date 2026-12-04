@@ -115,7 +115,7 @@
       />
     </div>
   {:else if app.concepts.length === 0 && !app.replay}
-    <div class="empty-hint"><b>Double-click</b> anywhere to add your first concept,<br />or import a file from the sidebar.</div>
+    <div class="empty-hint"><p><b>Double-click</b> anywhere to add your first concept,<br />or import a file from the sidebar.</p></div>
   {/if}
   {#if app.replay}
     {@const r = app.replay}
@@ -135,7 +135,11 @@
         </span>
       </div>
       <div class="replay-controls">
-        <button class="btn small" onclick={() => (r.playing ? app.pauseReplay() : app.playReplay())}>{r.playing ? 'Pause' : r.t >= 1 ? 'Replay' : 'Play'}</button>
+        <div class="replay-buttons">
+          <button class="btn small icon" title="Previous step (←)" aria-label="Previous step" disabled={r.t <= 0} onclick={() => app.stepReplay(-1)}>⏮</button>
+          <button class="btn small play" onclick={() => (r.playing ? app.pauseReplay() : app.playReplay())}>{r.playing ? 'Pause' : r.t >= 1 ? 'Replay' : 'Play'}</button>
+          <button class="btn small icon" title="Next step (→)" aria-label="Next step" disabled={r.t >= 1} onclick={() => app.stepReplay(1)}>⏭</button>
+        </div>
         <div class="replay-track">
           <input
             type="range"

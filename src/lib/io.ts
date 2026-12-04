@@ -20,6 +20,8 @@ export async function importFile(file: File): Promise<Imported> {
 
 function parseJson(text: string): ConceptMap {
   const m = JSON.parse(text) as ConceptMap;
+  if ((m as { format?: string }).format === 'conceptmappr-profile')
+    throw new Error('this is a profile backup (all maps of a profile). Restore it on the profile screen: profile menu → Switch profile → Restore a profile from a backup file.');
   if (m.format !== 'conceptmappr' || !Array.isArray(m.nodes)) throw new Error('Not a ConceptMappR JSON file');
   return { ...m, id: uid('map'), updatedAt: Date.now() };
 }

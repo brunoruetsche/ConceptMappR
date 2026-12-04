@@ -636,16 +636,37 @@ class Workspace {
     const r = this.replay;
     if (!r || r.playing) return;
     if (r.t >= 1) this.setReplayT(0);
+    this.animateReplay(1, 4000); // 4 s per step
+  }
+
+  /** Animate to the next (+1) or previous (-1) step. */
+  stepReplay(dir: 1 | -1) {
+    const r = this.replay;
+    if (!r) return;
+    const n = r.keys.length - 1;
+    const pos = r.t * n;
+    const target = dir > 0 ? Math.floor(pos + 1e-6) + 1 : Math.ceil(pos - 1e-6) - 1;
+    this.animateReplay(Math.min(1, Math.max(0, target / n)), 1500);
+  }
+
+  /** Move t to the target at msPerStep for each whole step. */
+  private animateReplay(target: number, msPerStep: number) {
+    const r = this.replay;
+    if (!r) return;
+    this.pauseReplay();
+    if (Math.abs(target - r.t) < 1e-6) return;
     r.playing = true;
-    const duration = 4000 * (r.keys.length - 1); // 4 s per step
+    const rate = (r.keys.length - 1) / msPerStep; // t per ms
+    const dir = Math.sign(target - r.t);
     let last = performance.now();
     const step = (now: number) => {
       const cur = this.replay;
       if (!cur?.playing) return;
-      const t = Math.min(1, cur.t + Math.max(0, now - last) / duration);
+      const dt = Math.max(0, now - last) * rate;
       last = Math.max(last, now);
+      const t = dir > 0 ? Math.min(target, cur.t + dt) : Math.max(target, cur.t - dt);
       this.setReplayT(t);
-      if (t >= 1) cur.playing = false;
+      if (t === target) cur.playing = false;
       else this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);

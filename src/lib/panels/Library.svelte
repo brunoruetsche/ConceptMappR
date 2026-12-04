@@ -1,6 +1,7 @@
 <!-- Maps and saved versions, stored in this browser. -->
 <script lang="ts">
   import { app } from '../state.svelte';
+  import Info from '../ui/Info.svelte';
 
   let confirm = $state<string | null>(null);
   let openVersion = $state<number | null>(null);
@@ -52,10 +53,16 @@
 
   {#if app.meta}
   <h3 class="lib-title">
-    Versions
+    <span class="section-title">
+      Versions
+      <Info label="About versions">
+        <p>A version is a snapshot of the map you can return to. Changes are saved automatically; versions are only made when you click <b>Save version</b>.</p>
+        <p>Click a version to <b>replay</b> the changes since then, <b>compare</b> with it, <b>open</b> it as a separate map, or <b>restore</b> it in place.</p>
+      </Info>
+    </span>
     <span class="row-tight">
       {#if app.versions.length}
-        <button class="btn small" title="Animate how the map changed through all saved versions up to now" onclick={() => app.startReplay([...app.versions.map((v) => v.at), 'now'])}>▶ Replay</button>
+        <button class="btn small" title="Replay: animate how the map changed through all saved versions up to now" aria-label="Replay all versions" onclick={() => app.startReplay([...app.versions.map((v) => v.at), 'now'])}>▶</button>
       {/if}
       <button class="btn small" onclick={() => app.saveVersion()}>Save version</button>
     </span>

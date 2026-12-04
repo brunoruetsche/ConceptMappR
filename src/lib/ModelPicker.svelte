@@ -23,9 +23,9 @@
     {/if}
   </div>
 
-  <label class="check">
+  <label class="check" title="Slower, sometimes more careful">
     <input type="checkbox" checked={s.thinking} onchange={(e) => app.setLlm({ ...s, thinking: e.currentTarget.checked })} />
-    <span>Let the model think first <span class="muted">(slower, sometimes more careful)</span></span>
+    <span>Let the model think first</span>
   </label>
 
   {#if app.modelError}<p class="hint {app.modelStatus === 'error' ? 'error' : 'warn'}">{app.modelError}</p>{/if}
@@ -36,10 +36,6 @@
       <input id="ep" class="field" value={s.baseUrl} onchange={(e) => app.setLlm({ ...s, baseUrl: e.currentTarget.value })} />
       <label class="label" for="key">API key (optional)</label>
       <input id="key" class="field" type="password" value={s.apiKey} onchange={(e) => app.setLlm({ ...s, apiKey: e.currentTarget.value })} />
-      <p class="hint">
-        <code>/llm/v1</code> is forwarded by the dev server to Ollama on this computer (<code>LLM_TARGET</code>, default
-        <code>http://localhost:11434</code>). Point it to vLLM or a Swiss-hosted endpoint to keep data in Switzerland.
-      </p>
     </div>
   {/if}
 </div>

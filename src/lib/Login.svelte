@@ -6,6 +6,7 @@
   import { onMount } from 'svelte';
   import { app } from './state.svelte';
   import * as db from './storage';
+  import Logo from './ui/Logo.svelte';
   import { download, safeName } from './io';
 
   let users = $state<db.User[]>([]);
@@ -82,7 +83,7 @@
 
 <main class="login">
   <div class="login-card">
-    <img src="/logo.png" alt="" class="login-logo" />
+    <span class="login-mark"><Logo size={52} /></span>
     <h1>ConceptMappR</h1>
     <p class="login-sub">Draw, analyze and discuss concept maps.</p>
 
@@ -135,6 +136,7 @@
     {#if loaded}
       <p class="login-note">
         <button class="link-btn" onclick={() => restoreInput?.click()}>Restore a profile from a backup file…</button>
+        <span class="login-hint">A backup holds a whole profile. Single exported maps are added with Import… inside a profile.</span>
         <input
           bind:this={restoreInput}
           type="file"

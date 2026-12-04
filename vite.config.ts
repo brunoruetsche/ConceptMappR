@@ -7,6 +7,8 @@ import { defineConfig } from 'vite'
 const LLM_TARGET = process.env.LLM_TARGET ?? 'http://localhost:11434'
 
 export default defineConfig({
+  // Served from a subpath on GitHub Pages (/<repo>/); set by the deploy workflow.
+  base: process.env.BASE_PATH ?? '/',
   plugins: [svelte()],
   server: {
     proxy: {

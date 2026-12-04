@@ -16,6 +16,12 @@ npm run build        # static files in dist/, servable by any web server
 
 On the first start you create a profile. Each new profile starts with one empty map.
 
+### Deploy (GitHub Pages)
+
+Every push to `main` runs the tests, builds the app and publishes it on GitHub Pages (`.github/workflows/pages.yml`). One-time setup on github.com: **Settings → Pages → Source: GitHub Actions**. The app is then at `https://<user>.github.io/<repo>/`.
+
+On GitHub Pages only the app's files are hosted: maps stay in each visitor's browser. The assistant and LLM matching need a model server the browser can reach (the `/llm` forwarding exists only in the dev server); everything else works.
+
 ### Assistant and LLM matching (optional, local LLM)
 
 Requests to `/llm/*` are proxied by the dev server to an OpenAI-compatible server, by default [Ollama](https://ollama.com) on `http://localhost:11434`:
@@ -62,12 +68,19 @@ src/lib/geometry.ts      floating-edge paths and arrowheads
 src/lib/Canvas.svelte    <SvelteFlow> with bound nodes/edges, empty state, replay controls
 src/lib/*.svelte         concept/link components, suggestion ("ghost") elements, inline editor, profile page
 src/lib/panels/*.svelte  Properties / Analyze / Compare / Assistant panels, map library
-src/lib/ui/*.svelte      Section, Segmented, Swatches
+src/lib/ui/*.svelte      Section, Info ("?" explanations), Segmented, Swatches, Logo
+src/themes.css           the design: colour palettes, fonts, panels
 src/App.svelte           layout, toolbar, shortcuts, autosave/undo effects
 legacy/shiny-app/        the original R Shiny app (not maintained)
 ```
 
 In dev mode the state is available as `window.app` for automated browser tests.
+
+### Explanations in the interface
+
+- **Tooltip** (`title`): one short phrase on every button, option and value: what it is or does.
+- **"?" next to a section title** (`Section`'s `info` snippet, `src/lib/ui/Info.svelte`): how something works or what it means.
+- **Visible text**: only status, warnings, empty states, and what people must know before acting (where data is stored, what is sent to the language model).
 
 ## Not there yet
 

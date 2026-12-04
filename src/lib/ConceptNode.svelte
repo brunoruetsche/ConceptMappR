@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/svelte';
-  import type { ConceptNode } from './model';
+  import { DEFAULT_NODE, type ConceptNode } from './model';
   import { app } from './state.svelte';
   import InlineEditor from './InlineEditor.svelte';
 
@@ -17,7 +17,7 @@
 </script>
 
 <div
-  class={['concept', `shape-${data.shape}`, fade && `replay-${fade.kind}`, { sized: !!width, 'image-only': imageOnly, 'has-image': !!data.image, selected, ringed: !!overlay?.ring }]}
+  class={['concept', `shape-${data.shape}`, fade && `replay-${fade.kind}`, { 'own-fill': data.fill !== DEFAULT_NODE.fill, 'own-stroke': data.stroke !== DEFAULT_NODE.stroke, 'own-text': data.textColor !== DEFAULT_NODE.textColor, sized: !!width, 'image-only': imageOnly, 'has-image': !!data.image, selected, ringed: !!overlay?.ring }]}
   style:opacity={fade?.alpha}
   style:--fill={data.fill}
   style:--fill-base={data.fill}

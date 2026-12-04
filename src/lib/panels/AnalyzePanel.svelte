@@ -24,14 +24,21 @@
 
 <div class="panel-body">
   <Section title="Overview">
+    {#snippet info()}
+      <p>Network measures of your map. They update live while you draw. Hover over a value for its meaning.</p>
+      <p>Links are treated as undirected, as in the original ConceptMappR.</p>
+    {/snippet}
     <div class="stats">
       {#each stats as [k, v, t] (k)}
         <div class="stat" title={t}><span>{k}</span><b>{fmt(v)}</b></div>
       {/each}
     </div>
-    <p class="hint">Measures update live while you draw. Links are treated as undirected, as in the original ConceptMappR.</p>
   </Section>
   <Section title="Centrality">
+    {#snippet info()}
+      <p>How central each concept is. Click a concept to see it on the map.</p>
+      <p><b>Degree</b>: number of links.<br /><b>Betweenness</b>: how often it lies on the shortest path between two other concepts; high values mark bridges.<br /><b>Closeness</b>: how near it is to all other reachable concepts.</p>
+    {/snippet}
     <Segmented
       value={app.measure}
       onchange={(v) => (app.measure = v)}

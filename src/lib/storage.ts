@@ -184,7 +184,7 @@ export async function importProfile(text: string): Promise<User> {
     throw new Error('This is not a ConceptMappR profile backup.');
   }
   if (b?.format !== 'conceptmappr-profile' || !Array.isArray(b.maps)) {
-    if ((b as unknown as ConceptMap)?.format === 'conceptmappr') throw new Error('This is a single map. Open a profile and use Import… in the map library instead.');
+    if ((b as unknown as ConceptMap)?.format === 'conceptmappr') throw new Error('This is a single exported map, not a profile backup. Open a profile and use Import… in the map library to add it.');
     throw new Error('This is not a ConceptMappR profile backup.');
   }
   const maps = b.maps.filter(isMap);

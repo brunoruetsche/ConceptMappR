@@ -1,6 +1,6 @@
 <script lang="ts">
   import { BaseEdge, EdgeLabel, useInternalNode, type EdgeProps } from '@xyflow/svelte';
-  import type { LinkEdge } from './model';
+  import { DEFAULT_LINK, type LinkEdge } from './model';
   import { app } from './state.svelte';
   import { arrow, floatingPath } from './geometry';
   import InlineEditor from './InlineEditor.svelte';
@@ -12,9 +12,10 @@
   const reversed = $derived(app.edges.some((e) => e.source === target && e.target === source && e.id !== id));
   const geo = $derived(from.current && to.current ? floatingPath(from.current, to.current, reversed) : null);
 
-  // The canvas style may override link colours (--link-override, --link-selected); analysis overlays win.
+  // The canvas style may override the default link colour (--link-override) and the selection
+  // colour (--link-selected); a colour the user chose is kept; analysis overlays win.
   const color = $derived(
-    app.edgeOverlay[id]?.color ?? (selected ? 'var(--link-selected, #1b1f3b)' : `var(--link-override, ${data!.color})`),
+    app.edgeOverlay[id]?.color ?? (selected ? 'var(--link-selected, #1b1f3b)' : data!.color === DEFAULT_LINK.color ? `var(--link-override, ${data!.color})` : data!.color),
   );
   const width = $derived(data!.width + (selected ? 1 : 0));
   const editing = $derived(app.editingId === id);

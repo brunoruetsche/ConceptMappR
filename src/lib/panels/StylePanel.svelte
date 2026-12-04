@@ -66,6 +66,10 @@
       <Swatches colors={['#0f172a', '#475569', '#ffffff', '#be123c', '#1d4ed8', '#047857']} value={common(nd, 'textColor')} onchange={(textColor) => setNode({ textColor })} />
     </Section>
     <Section title="Image">
+      {#snippet info()}
+        <p>Show a picture inside the concept, alone or with its label.</p>
+        <p>The label is still used for analysis and comparison, even when only the image is shown.</p>
+      {/snippet}
       <input bind:this={fileInput} type="file" accept="image/*" hidden onchange={(e) => { const f = e.currentTarget.files?.[0]; if (f) app.setImage(nodeIds, f); e.currentTarget.value = ''; }} />
       <div class="row">
         <button class="btn" onclick={() => fileInput?.click()}>{hasImage ? 'Replace image…' : 'Upload image…'}</button>
@@ -77,7 +81,6 @@
           value={common(nd, 'imageMode') ?? 'image'}
           onchange={(imageMode) => setNode({ imageMode })}
         />
-        <p class="hint">The label is still used for analysis and comparison, even when hidden.</p>
       {/if}
     </Section>
   {:else if ed.length}
@@ -104,6 +107,9 @@
     </Section>
   {:else if app.meta}
     <Section title="Map">
+      {#snippet info()}
+        <p>The <b>focus question</b> is the question the map answers. It keeps the map on topic, and the assistant uses it as context for its feedback.</p>
+      {/snippet}
       <label class="label" for="title">Title</label>
       <input id="title" class="field" value={app.meta.title} oninput={(e) => app.setMeta({ title: e.currentTarget.value })} />
       <label class="label" for="fq">Focus question</label>
@@ -115,7 +121,6 @@
         value={app.meta.focusQuestion}
         oninput={(e) => app.setMeta({ focusQuestion: e.currentTarget.value })}
       ></textarea>
-      <p class="hint">The focus question guides the map, and it gives the assistant context.</p>
     </Section>
     <p class="hint">Select a concept or link to change its shape, color and text.</p>
     <Section title="How to draw">

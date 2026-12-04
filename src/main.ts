@@ -1,6 +1,7 @@
 import { mount } from 'svelte'
-import '@fontsource-variable/inter'
+import '@fontsource-variable/plus-jakarta-sans' // bundled, no requests to font services
 import './app.css'
+import './themes.css'
 import App from './App.svelte'
 import { app as state } from './lib/state.svelte'
 
