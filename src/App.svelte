@@ -2,7 +2,7 @@
   import { backupDue as backupDue_, DAY, snooze, snoozedUntil } from './lib/backup';
   import { onMount, untrack } from 'svelte';
   import { SvelteFlowProvider } from '@xyflow/svelte';
-  import { app, type Panel } from './lib/state.svelte';
+  import { app, isNarrow, type Panel } from './lib/state.svelte';
   import type { LayoutKind } from './lib/layout';
   import { CANVAS_STYLES, type CanvasStyle } from './lib/model';
   import Canvas from './lib/Canvas.svelte';
@@ -22,6 +22,16 @@
 
   let canvas = $state<ReturnType<typeof Canvas>>();
   let menu = $state<null | 'layout' | 'view' | 'export' | 'user'>(null);
+
+  // On narrow screens the library and the side panel both cover the canvas: show one at a time.
+  function toggleLibrary() {
+    app.sidebar = !app.sidebar;
+    if (app.sidebar && isNarrow()) app.panelOpen = false;
+  }
+  function togglePanel() {
+    app.panelOpen = !app.panelOpen;
+    if (app.panelOpen && isNarrow()) app.sidebar = false;
+  }
 
   const tabs = $derived<[Panel, string][]>([['style', t('Properties')], ['analyze', t('Analyze')], ['compare', t('Compare')], ['assistant', t('Assistant')]]);
   const styles = Object.entries(CANVAS_STYLES) as [CanvasStyle, (typeof CANVAS_STYLES)[CanvasStyle]][];
@@ -150,9 +160,9 @@
   <div class="loading">{t('Loading…')}</div>
 {/if}
 
-<div class="app" class:no-sidebar={!app.sidebar} hidden={app.loading}>
+<div class="app" class:no-sidebar={!app.sidebar} class:no-panel={!app.panelOpen} hidden={app.loading}>
   <header class="topbar">
-    <button class="icon-btn" title={t('Show or hide the map library')} onclick={() => (app.sidebar = !app.sidebar)}>☰</button>
+    <button class="icon-btn" title={t('Show or hide the map library')} aria-label={t('Show or hide the map library')} aria-expanded={app.sidebar} onclick={toggleLibrary}>☰</button>
     <span class="brand" title="ConceptMappR"><Logo size={26} /></span>
     {#if app.meta}
       <input class="title-input" aria-label={t('Map title')} value={app.meta.title} oninput={(e) => app.setMeta({ title: e.currentTarget.value })} />
@@ -161,11 +171,11 @@
     <span
       class="save-state {app.saveState}"
       title={app.saveState === 'error' ? app.saveError : t('Maps are stored in this browser on this device only, not on a server.')}
-    >{app.saveState === 'saving' ? t('Saving…') : app.saveState === 'error' ? t('Not saved') : t('Saved in this browser')}</span>
+    ><span class="save-text">{app.saveState === 'saving' ? t('Saving…') : app.saveState === 'error' ? t('Not saved') : t('Saved in this browser')}</span></span>
     {/if}
     <div class="toolbar">
       {#if app.meta && !app.replay}
-      <button class="btn" title={t('Add concept (N)')} onclick={() => canvas && app.addNodeAt(canvas.center())}>+ {t('Concept')}</button>
+      <button class="btn" title={t('Add concept (N)')} onclick={() => canvas && app.addNodeAt(canvas.center())}>+<span class="btn-text">{' ' + t('Concept')}</span></button>
       <button class="icon-btn" title={t('Undo (⌘/Ctrl Z)')} onclick={() => app.undo()}>↶</button>
       <button class="icon-btn" title={t('Redo (⇧⌘/Ctrl Z)')} onclick={() => app.redo()}>↷</button>
       <div class="menu-wrap">
@@ -244,35 +254,36 @@
         {/if}
       </div>
       {/if}
-      <div class="menu-wrap">
-        <button class="user-chip" class:due={backupDue} title={backupDue ? t('{name}: time for a backup', { name: app.user.name }) : app.user.name} onclick={() => (menu = menu === 'user' ? null : 'user')}>
-          <span class="avatar small" style:background={app.user.color}>{app.user.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</span>
-          <span class="user-name">{app.user.name}</span>
-        </button>
-        {#if menu === 'user'}
-          <div class="menu right" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
-            <div class="menu-info">
-              <strong>{t('Stored in this browser only')}</strong>
-              {t('Your maps are not on a server. Clearing browser data deletes them. A backup keeps them safe and moves them to another browser.')}
-              <span class="menu-keep">{app.persisted ? t('This browser has promised to keep them until you delete them.') : t('The browser may delete them when space runs low or after a long time without visits.')}</span>
-              <span class="menu-backup" class:due={backupDue}>{t('Last backup: {when}', { when: backupLabel })}</span>
-            </div>
-            <button onclick={() => { menu = null; app.backupProfile(); }}>
-              <span class="menu-label">{t('Back up profile')}</span><span class="menu-hint">{tn(app.library.length, 'The map and its versions in one file. Restore it on the profile screen.', 'All {n} maps and their versions in one file. Restore it on the profile screen.')}</span>
-            </button>
-            <hr />
-            <span class="menu-group">{t('Language')}</span>
-            {#each LANGS as [code, name] (code)}
-              <button class="menu-check" role="menuitemradio" aria-checked={lang() === code} onclick={() => { menu = null; setLang(code); }}>
-                <span class="check-mark">{lang() === code ? '✓' : ''}</span><span>{name}</span>
-              </button>
-            {/each}
-            <hr />
-            <button onclick={() => { menu = null; app.logout(); }}>{t('Switch profile')}</button>
-          </div>
-        {/if}
-      </div>
     </div>
+    <div class="menu-wrap">
+      <button class="user-chip" class:due={backupDue} title={backupDue ? t('{name}: time for a backup', { name: app.user.name }) : app.user.name} onclick={() => (menu = menu === 'user' ? null : 'user')}>
+        <span class="avatar small" style:background={app.user.color}>{app.user.name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')}</span>
+        <span class="user-name">{app.user.name}</span>
+      </button>
+      {#if menu === 'user'}
+        <div class="menu right" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
+          <div class="menu-info">
+            <strong>{t('Stored in this browser only')}</strong>
+            {t('Your maps are not on a server. Clearing browser data deletes them. A backup keeps them safe and moves them to another browser.')}
+            <span class="menu-keep">{app.persisted ? t('This browser has promised to keep them until you delete them.') : t('The browser may delete them when space runs low or after a long time without visits.')}</span>
+            <span class="menu-backup" class:due={backupDue}>{t('Last backup: {when}', { when: backupLabel })}</span>
+          </div>
+          <button onclick={() => { menu = null; app.backupProfile(); }}>
+            <span class="menu-label">{t('Back up profile')}</span><span class="menu-hint">{tn(app.library.length, 'The map and its versions in one file. Restore it on the profile screen.', 'All {n} maps and their versions in one file. Restore it on the profile screen.')}</span>
+          </button>
+          <hr />
+          <span class="menu-group">{t('Language')}</span>
+          {#each LANGS as [code, name] (code)}
+            <button class="menu-check" role="menuitemradio" aria-checked={lang() === code} onclick={() => { menu = null; setLang(code); }}>
+              <span class="check-mark">{lang() === code ? '✓' : ''}</span><span>{name}</span>
+            </button>
+          {/each}
+          <hr />
+          <button onclick={() => { menu = null; app.logout(); }}>{t('Switch profile')}</button>
+        </div>
+      {/if}
+    </div>
+    <button class="icon-btn panel-toggle" class:active={app.panelOpen} title={t('Show or hide the side panel')} aria-label={t('Show or hide the side panel')} aria-expanded={app.panelOpen} onclick={togglePanel}><Icon name="panel" size={18} /></button>
   </header>
 
   {#if app.sidebar}<Library />{/if}
@@ -281,12 +292,15 @@
     <Canvas bind:this={canvas} />
   </SvelteFlowProvider>
 
-  <aside class="sidepanel">
-    <nav class="tabs">
-      {#each tabs as [key, label] (key)}
-        <button class:active={app.panel === key} onclick={() => (app.panel = key)}>{label}</button>
-      {/each}
-    </nav>
+  <aside class="sidepanel" hidden={!app.panelOpen}>
+    <div class="tabs-row">
+      <nav class="tabs">
+        {#each tabs as [key, label] (key)}
+          <button class:active={app.panel === key} onclick={() => (app.panel = key)}>{label}</button>
+        {/each}
+      </nav>
+      <button class="icon-btn panel-close" title={t('Close')} aria-label={t('Close')} onclick={() => (app.panelOpen = false)}>×</button>
+    </div>
     {#if !app.meta}<p class="panel-empty">{t('Open or create a map to see its properties, analysis and comparison.')}</p>
     {:else if app.panel === 'style'}<StylePanel />
     {:else if app.panel === 'analyze' && app.measures}<AnalyzePanel />

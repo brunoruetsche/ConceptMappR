@@ -3,7 +3,7 @@
   drawn in the current text color.
 -->
 <script lang="ts">
-  let { name, size = 16, weight = 2 }: { weight?: number; name: 'check' | 'approx' | 'unequal' | 'send' | 'image' | 'vector' | 'chart' | 'table' | 'file' | 'braces' | 'network' | 'archive'; size?: number } = $props();
+  let { name, size = 16, weight = 2 }: { weight?: number; name: 'check' | 'approx' | 'unequal' | 'send' | 'image' | 'vector' | 'chart' | 'table' | 'file' | 'braces' | 'network' | 'archive' | 'panel'; size?: number } = $props();
 </script>
 
 <svg class="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={weight} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -31,5 +31,7 @@
     <circle cx="12" cy="5" r="3" /><circle cx="5" cy="19" r="3" /><circle cx="19" cy="19" r="3" /><path d="m10.4 7.6-3.8 8.8" /><path d="m13.6 7.6 3.8 8.8" /><path d="M8 19h8" />
   {:else if name === 'archive'}
     <rect x="2" y="3" width="20" height="5" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" />
+  {:else if name === 'panel'}
+    <rect x="3" y="3" width="18" height="18" rx="2" /><path d="M15 3v18" />
   {/if}
 </svg>

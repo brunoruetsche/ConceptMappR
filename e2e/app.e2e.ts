@@ -204,3 +204,31 @@ test('a backup ends the reminder', async ({ page }) => {
 test.beforeAll(() => {
   for (const f of ['samples/comparison/PrimaryMap1.txt', 'samples/aggregation/students/Elias.tsv']) readFileSync(repoFile(f));
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('the map gets the whole screen; library and side panel open on top of it, one at a time', async ({ page }) => {
+    await signIn(page);
+    await expect(page.locator('.library')).toHaveCount(0);
+    await expect(page.locator('.sidepanel')).toBeHidden();
+    expect((await page.locator('.canvas').boundingBox())!.width).toBe(390);
+
+    await page.locator('.panel-toggle').click();
+    await expect(page.locator('.sidepanel')).toBeVisible();
+    await page.locator('.tabs button', { hasText: 'Analyze' }).click();
+    await expect(page.locator('.panel-body')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Show or hide the map library' }).click();
+    await expect(page.locator('.library')).toBeVisible();
+    await expect(page.locator('.sidepanel')).toBeHidden();
+
+    // Opening a map gets the library out of the way.
+    await page.locator('.map-open').first().click();
+    await expect(page.locator('.library')).toHaveCount(0);
+
+    await page.locator('.panel-toggle').click();
+    await page.locator('.panel-close').click();
+    await expect(page.locator('.sidepanel')).toBeHidden();
+  });
+});

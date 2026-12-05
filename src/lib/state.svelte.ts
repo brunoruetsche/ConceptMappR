@@ -79,6 +79,9 @@ function loadCanvasStyle(): CanvasStyle {
   return 'soft';
 }
 
+/** Narrow screens (phones, small tablets): library and side panel overlay the canvas instead of sitting beside it. Keep in step with app.css. */
+export const isNarrow = () => typeof matchMedia === 'function' && matchMedia('(max-width: 900px)').matches;
+
 class Workspace {
   // --- State -----------------------------------------------------------------
   meta = $state<ConceptMap | null>(null);
@@ -86,7 +89,9 @@ class Workspace {
   edges = $state.raw<AnyEdge[]>([]);
   editingId = $state<string | null>(null);
   panel = $state<Panel>('style');
-  sidebar = $state(true);
+  sidebar = $state(!isNarrow());
+  /** Whether the side panel (Properties, Analyze, …) is shown. */
+  panelOpen = $state(!isNarrow());
   /** How the map is drawn (a view setting of this browser, not part of the map). */
   canvasStyle = $state<CanvasStyle>(loadCanvasStyle());
   saveState = $state<'saved' | 'saving' | 'error'>('saved');
@@ -258,6 +263,7 @@ class Workspace {
 
   load(m: ConceptMap) {
     this.endReplay(false);
+    if (isNarrow()) this.sidebar = false; // the library covers the canvas there: get it out of the way
     if (this.refId.startsWith('version:')) { this.refId = ''; this.refMap = null; }
     const r = fromMap(m);
     this.meta = m;
@@ -674,6 +680,8 @@ class Workspace {
   /** Compare the current map with one of its saved versions. */
   compareWithVersion(v: db.Version) {
     this.panel = 'compare';
+    this.panelOpen = true;
+    if (isNarrow()) this.sidebar = false;
     this.setReference(`version:${v.at}`);
   }
 

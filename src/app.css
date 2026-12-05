@@ -23,14 +23,18 @@ kbd { font: 500 11px/1.6 inherit; border: 1px solid var(--border); border-bottom
 
 /* ---------- App layout ---------- */
 .app {
+  --lib-w: 260px;
+  --side-w: 352px;
   display: grid;
-  grid-template-columns: 260px 1fr 352px;
-  grid-template-rows: 56px 1fr;
+  grid-template-columns: var(--lib-w) minmax(0, 1fr) var(--side-w);
+  grid-template-rows: 56px minmax(0, 1fr);
   grid-template-areas: 'top top top' 'lib canvas side';
   height: 100vh;
+  height: 100dvh;
 }
 .app[hidden] { display: none; }
-.app.no-sidebar { grid-template-columns: 0 1fr 352px; }
+.app.no-sidebar { --lib-w: 0px; }
+.app.no-panel { --side-w: 0px; }
 
 .topbar {
   grid-area: top;
@@ -83,6 +87,9 @@ kbd { font: 500 11px/1.6 inherit; border: 1px solid var(--border); border-bottom
 .backup-banner { background: #fffbeb; border-color: #fde68a; color: #92400e; }
 .menu-keep { display: block; margin-top: 6px; }
 .toolbar { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.topbar > .menu-wrap .user-chip { margin-left: 0; }
+.panel-toggle { display: grid; place-items: center; }
+.panel-toggle.active { color: var(--accent); }
 
 .btn {
   border: 1px solid var(--border);
@@ -558,6 +565,10 @@ kbd { font: 500 11px/1.6 inherit; border: 1px solid var(--border); border-bottom
   flex-direction: column;
   min-height: 0;
 }
+.sidepanel[hidden] { display: none; }
+.tabs-row { display: flex; align-items: center; gap: 4px; margin: 10px 12px 0; }
+.tabs-row .tabs { flex: 1; margin: 0; }
+.panel-close { display: none; flex: none; }
 .tabs { display: flex; margin: 10px 12px 0; padding: 3px; gap: 2px; background: var(--subtle); border-radius: 10px; }
 .tabs button {
   flex: 1;
@@ -1091,3 +1102,59 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .cmp-key span { display: inline-flex; align-items: center; gap: 5px; }
 .cmp-key i { font-style: normal; width: 16px; height: 16px; border-radius: 999px; color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
 .badge > svg, .cmp-key svg { display: block; }
+
+/* ---------- Narrow screens (phones, small tablets) ----------
+   The canvas gets the whole width; the library and the side panel open on top of it
+   (one at a time). Breakpoint: keep in step with isNarrow() in state.svelte.ts. */
+@media (max-width: 900px) {
+  .app,
+  .app.no-sidebar,
+  .app.no-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'top' 'canvas';
+  }
+  .topbar { min-height: 52px; padding: 6px 10px; gap: 6px; position: relative; }
+  .title-input { flex: 1; width: auto; min-width: 0; padding: 6px 8px; }
+  .save-state .save-text { display: none; }
+  .user-name { display: none; }
+  .user-chip { padding: 3px; }
+  .menu { max-height: calc(100dvh - 130px); overflow-y: auto; }
+
+  /* themes.css makes these see-through glass; on top of the map they need to be (almost) solid. */
+  .app .library,
+  .app .sidepanel {
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
+    grid-area: canvas;
+    z-index: 15;
+    box-shadow: var(--shadow-lg);
+    min-height: 0;
+  }
+  .library { justify-self: start; width: min(300px, 86vw); }
+  .sidepanel { justify-self: end; width: min(352px, 100%); }
+  .panel-close { display: grid; place-items: center; }
+}
+
+@media (max-width: 640px) {
+  .topbar { flex-wrap: wrap; row-gap: 4px; }
+  .topbar .brand { display: none; }
+  .svelte-flow__minimap { display: none; }
+  /* Second row: the editing tools, using the full width so their menus fit. */
+  .toolbar { order: 10; flex-basis: 100%; margin-left: 0; gap: 4px; flex-wrap: wrap; position: relative; }
+  .toolbar .menu-wrap { position: static; }
+  .toolbar .menu, .toolbar .menu.right { left: 0; right: 0; min-width: 0; }
+  .toolbar .btn { padding: 6px 9px; }
+  .btn-text { display: none; }
+
+  /* Side panel as a bottom sheet, so the map stays visible above it. */
+  .sidepanel {
+    justify-self: stretch;
+    align-self: end;
+    width: 100%;
+    height: 58%;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+  }
+  .panel-body { padding: 4px 14px 14px; }
+}

@@ -312,6 +312,7 @@ export const de: Record<string, string> = {
   'Show everything missing as dashed suggestions': 'Alles Fehlende als gestrichelte Vorschläge zeigen',
   'Show on map': 'Auf der Map zeigen',
   'Show or hide the map library': 'Map-Bibliothek ein- oder ausblenden',
+  'Show or hide the side panel': 'Seitenleiste ein- oder ausblenden',
   Similar: 'Ähnlich',
   'Slower, sometimes more careful': 'Langsamer, manchmal sorgfältiger',
   'Something went wrong: {msg}': 'Etwas ist schiefgelaufen: {msg}',
