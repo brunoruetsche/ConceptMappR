@@ -26,6 +26,8 @@
   let importInput = $state<HTMLInputElement>();
   let stepsOpen = $state(false);
   const look = $derived(CANVAS_STYLES[app.canvasStyle]);
+  // Fingers are less precise than a mouse: snap to a handle from further away.
+  const coarse = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
   export function center() {
     const r = wrapper.getBoundingClientRect();
@@ -66,7 +68,7 @@
     {nodeTypes}
     {edgeTypes}
     connectionMode={ConnectionMode.Loose}
-    connectionRadius={30}
+    connectionRadius={coarse ? 50 : 30}
     zoomOnDoubleClick={false}
     deleteKey={['Backspace', 'Delete']}
     multiSelectionKey={['Meta', 'Control', 'Shift']}

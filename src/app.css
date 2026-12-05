@@ -475,6 +475,24 @@ kbd { font: 500 11px/1.6 inherit; border: 1px solid var(--border); border-bottom
 .svelte-flow__node .handle.hidden { display: none; }
 .svelte-flow.connecting .svelte-flow__node .handle { opacity: 1; }
 
+/* Touch screens: there is no hover, so handles show once a concept is
+   selected, drawn larger and with an invisible finger-sized grab zone.
+   The zone is only added on the selected concept so it doesn't get in
+   the way of dragging the others. */
+@media (pointer: coarse) {
+  .svelte-flow__node .handle { width: 14px; height: 14px; border-width: 2.5px; }
+  .svelte-flow__node.selected .handle::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+  }
+}
+
 /* Links */
 .svelte-flow__edge-label { padding: 0; font-size: inherit; background: transparent; }
 .arrow { pointer-events: none; }
@@ -1157,4 +1175,30 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
     border-radius: 16px 16px 0 0;
   }
   .panel-body { padding: 4px 14px 14px; }
+
+  /* Replay: the slider gets its own full-width row, buttons below it.
+     Between first and last, steps show as dots (their names are in the
+     heading and the Steps menu) so the labels don't run into each other. */
+  .replay-bar { top: 8px; width: calc(100% - 16px); padding: 8px 10px; gap: 6px; }
+  .replay-legend { font-size: 11px; gap: 2px 8px; }
+  .replay-controls { flex-wrap: wrap; gap: 6px; }
+  .replay-track { order: -1; flex-basis: 100%; }
+  .replay-controls > .menu-wrap { margin-left: auto; position: static; }
+  .replay-bar .steps-menu { left: 0; right: 0; min-width: 0; max-height: 50dvh; }
+  .replay-ticks .tick:not(:first-child):not(:last-child) {
+    font-size: 0;
+    top: 3px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+  }
+  .replay-ticks .tick:not(:first-child):not(:last-child)::before {
+    content: '';
+    display: block;
+    width: 6px;
+    height: 6px;
+    margin: auto;
+    border-radius: 50%;
+    background: currentColor;
+  }
 }
