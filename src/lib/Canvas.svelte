@@ -114,9 +114,16 @@
     if (touches.size === 0 && pinched) {
       pinched = false;
       pinchEnded = performance.now();
-      const ids = gestureSelection;
-      setTimeout(() => app.setSelection(ids), 60);
+      restoreAfterUp = gestureSelection;
     }
+  }
+  // After the canvas has handled the lifted finger (this listener is on the window, so it
+  // runs after the canvas's own): set the selection from before the gesture again.
+  let restoreAfterUp: string[] | null = null;
+  function onwindowpointerup() {
+    const ids = restoreAfterUp;
+    restoreAfterUp = null;
+    if (ids) afterCanvas(() => app.setSelection(ids));
   }
   // Two fingers do not drag a concept that one of them is on.
   function ontouchmovecapture(e: TouchEvent) {
@@ -125,10 +132,19 @@
   function restoreKept() {
     const ids = kept;
     kept = null;
-    if (ids?.length) setTimeout(() => app.addToSelection(ids));
+    if (ids?.length) afterCanvas(() => app.addToSelection(ids));
+  }
+  // Runs after the canvas has applied its own selection changes (it does so in a microtask),
+  // but before the screen is drawn again, so a cleared selection does not flicker; once more
+  // a bit later in case a phone sends further events.
+  function afterCanvas(fn: () => void) {
+    queueMicrotask(() => queueMicrotask(fn));
+    setTimeout(fn, 60);
   }
   import { t, tn } from './i18n.svelte';
 </script>
+
+<svelte:window onpointerup={onwindowpointerup} onpointercancel={onwindowpointerup} />
 
 <div
   class={['canvas', { replaying: !!app.replay, selecting }]}
@@ -161,6 +177,7 @@
     selectionOnDrag={selecting}
     panOnDrag={!selecting}
     selectNodesOnDrag={!selecting}
+    paneDragThreshold={selecting && coarse ? 20 : 1}
     onpaneclick={restoreKept}
     onselectionend={restoreKept}
     minZoom={0.1}

@@ -294,6 +294,14 @@ test.describe('on a phone', () => {
           if ([-90, -30, 30, 90].every((d) => free(x + 60 + d, y))) return [{ x: x + 30, y }, { x: x + 90, y }];
       throw new Error('no empty space');
     });
+    // Records whether the selection ever disappears from the screen during the gesture (flicker).
+    await page.evaluate(() => {
+      const w = window as unknown as { minSelected: number };
+      w.minSelected = 99;
+      const check = () => (w.minSelected = Math.min(w.minSelected, document.querySelectorAll('.svelte-flow__node-concept.selected').length));
+      const frame = () => { check(); requestAnimationFrame(frame); };
+      requestAnimationFrame(frame);
+    });
     const cdp = await page.context().newCDPSession(page);
     const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', d: number) =>
       cdp.send('Input.dispatchTouchEvent', {
@@ -310,6 +318,8 @@ test.describe('on a phone', () => {
     await page.waitForTimeout(150);
     await touch('touchEnd', 60);
 
+    await page.waitForTimeout(150);
+    expect(await page.evaluate(() => (window as unknown as { minSelected: number }).minSelected)).toBe(1);
     const after = await viewport();
     const scale = (s: string | null) => Number(/scale\(([\d.]+)\)/.exec(s ?? '')![1]);
     expect(scale(after)).toBeGreaterThan(scale(before) * 2);
