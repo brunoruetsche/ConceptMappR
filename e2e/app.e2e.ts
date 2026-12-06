@@ -231,4 +231,45 @@ test.describe('on a phone', () => {
     await page.locator('.panel-close').click();
     await expect(page.locator('.sidepanel')).toBeHidden();
   });
+
+  test('several concepts can be selected by tapping or with a box, and deleted with the toolbar', async ({ page }) => {
+    await signIn(page);
+    await page.getByRole('button', { name: 'Show or hide the map library' }).click();
+    await addFiles(page, ['samples/comparison/PrimaryMap1.txt']);
+    await expect(page.locator('.title-input')).toHaveValue('PrimaryMap1'); // opens right away
+    const nodes = page.locator('.svelte-flow__node-concept');
+    const total = await nodes.count();
+    const del = page.getByRole('button', { name: 'Delete selection (Del)' });
+    await expect(del).toBeDisabled();
+
+    // Select mode: taps add to the selection, a tap on empty space keeps it.
+    await page.getByRole('button', { name: 'Select several' }).click();
+    await nodes.getByText('Pi', { exact: true }).tap();
+    await nodes.getByText('Rho', { exact: true }).tap();
+    await nodes.getByText('Sigma', { exact: true }).tap();
+    await nodes.getByText('Sigma', { exact: true }).tap(); // tapped again: out of the selection
+    const pane = (await page.locator('.svelte-flow__pane').boundingBox())!;
+    await page.touchscreen.tap(pane.x + 5, pane.y + 5);
+    await expect(del).toHaveText('2');
+
+    await del.tap();
+    await expect(nodes).toHaveCount(total - 2);
+    await expect(del).toBeDisabled();
+    await page.getByTitle('Undo (⌘/Ctrl Z)').tap();
+    await expect(nodes).toHaveCount(total);
+
+    // Dragging on empty space draws a selection box instead of moving the map.
+    await page.locator('.svelte-flow__controls-zoomout').click();
+    await page.locator('.svelte-flow__controls-zoomout').click();
+    const boxes = await Promise.all((await nodes.all()).map((n) => n.boundingBox()));
+    const x0 = Math.min(...boxes.map((b) => b!.x)) - 10, y0 = Math.min(...boxes.map((b) => b!.y)) - 10;
+    const x1 = Math.max(...boxes.map((b) => b!.x + b!.width)) + 10, y1 = Math.max(...boxes.map((b) => b!.y + b!.height)) + 10;
+    await page.mouse.move(x0, y0);
+    await page.mouse.down();
+    await page.mouse.move(x1, y1, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.locator('.svelte-flow__node-concept.selected')).toHaveCount(total);
+    await page.getByRole('button', { name: 'Select several' }).click();
+    await expect(page.getByRole('button', { name: 'Select several' })).toHaveAttribute('aria-pressed', 'false');
+  });
 });

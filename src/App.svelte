@@ -144,6 +144,7 @@
     else if (mod && k === 'v') app.paste();
     else if (mod && k === 'd') { e.preventDefault(); app.copy(); app.paste(); }
     else if (!mod && k === 'n' && canvas) { e.preventDefault(); app.addNodeAt(canvas.center()); }
+    else if (!mod && k === 'escape' && app.selectMode) app.selectMode = false;
     else if (!mod && k === 'enter') {
       const sel = [...app.selectedNodes, ...app.selectedEdges];
       if (sel.length === 1) { e.preventDefault(); app.editingId = sel[0].id; }
@@ -178,6 +179,8 @@
       <button class="btn" title={t('Add concept (N)')} onclick={() => canvas && app.addNodeAt(canvas.center())}>+<span class="btn-text">{' ' + t('Concept')}</span></button>
       <button class="icon-btn" title={t('Undo (⌘/Ctrl Z)')} onclick={() => app.undo()}>↶</button>
       <button class="icon-btn" title={t('Redo (⇧⌘/Ctrl Z)')} onclick={() => app.redo()}>↷</button>
+      {@const selCount = app.selectedNodes.length + app.selectedEdges.length}
+      <button class="icon-btn delete-btn" title={t('Delete selection (Del)')} aria-label={t('Delete selection (Del)')} disabled={!selCount} onclick={() => app.deleteSelection()}><Icon name="trash" size={17} />{#if selCount}<span class="count">{selCount}</span>{/if}</button>
       <div class="menu-wrap">
         <button class="btn" onclick={() => (menu = menu === 'layout' ? null : 'layout')}>{t('Layout')} ▾</button>
         {#if menu === 'layout'}

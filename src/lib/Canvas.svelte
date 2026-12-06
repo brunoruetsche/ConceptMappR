@@ -3,6 +3,7 @@
     Background,
     BackgroundVariant,
     ConnectionMode,
+    ControlButton,
     Controls,
     MiniMap,
     SvelteFlow,
@@ -12,6 +13,7 @@
   import '@xyflow/svelte/dist/style.css';
   import { app } from './state.svelte';
   import { CANVAS_STYLES, type ConceptData } from './model';
+  import Icon from './ui/Icon.svelte';
   import ConceptNode from './ConceptNode.svelte';
   import GhostNode from './GhostNode.svelte';
   import LinkEdge from './LinkEdge.svelte';
@@ -47,17 +49,45 @@
     }
     app.addLinkedNode(state.fromNode.id, flow.screenToFlowPosition({ x: pt.clientX, y: pt.clientY }));
   };
+  // Select mode: a tap on a concept or link adds it to the selection or removes it,
+  // instead of selecting only it (also on a handle, which covers much of a concept on touch screens).
+  const selecting = $derived(app.selectMode && !app.replay);
+  function onclickcapture(e: MouseEvent) {
+    if (!selecting) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, textarea, [contenteditable="true"], .link-label, .svelte-flow__controls, .svelte-flow__minimap')) return;
+    const id = target.closest('.svelte-flow__node-concept, .svelte-flow__edge')?.getAttribute('data-id');
+    if (id && (target.closest('.svelte-flow__node') || app.links.some((l) => l.id === id))) {
+      e.stopPropagation();
+      app.toggleSelected(id);
+    }
+  }
+  // The canvas clears the selection on a tap on empty space and when a box starts;
+  // in select mode it is kept, so a box adds to it.
+  let kept: string[] | null = null;
+  function onpointerdowncapture(e: PointerEvent) {
+    kept = selecting && (e.target as HTMLElement).classList.contains('svelte-flow__pane')
+      ? [...app.nodes, ...app.edges].filter((x) => x.selected).map((x) => x.id)
+      : null;
+  }
+  function restoreKept() {
+    const ids = kept;
+    kept = null;
+    if (ids?.length) setTimeout(() => app.addToSelection(ids));
+  }
   import { t, tn } from './i18n.svelte';
 </script>
 
 <div
-  class={['canvas', { replaying: !!app.replay }]}
+  class={['canvas', { replaying: !!app.replay, selecting }]}
   data-style={app.canvasStyle}
   style:--canvas={look.ground}
   bind:this={wrapper}
   role="application"
+  {onclickcapture}
+  {onpointerdowncapture}
   ondblclick={(e) => {
-    if ((e.target as HTMLElement).classList.contains('svelte-flow__pane')) {
+    if (!selecting && (e.target as HTMLElement).classList.contains('svelte-flow__pane')) {
       app.addNodeAt(flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
     }
   }}
@@ -72,6 +102,11 @@
     zoomOnDoubleClick={false}
     deleteKey={['Backspace', 'Delete']}
     multiSelectionKey={['Meta', 'Control', 'Shift']}
+    selectionOnDrag={selecting}
+    panOnDrag={!selecting}
+    selectNodesOnDrag={!selecting}
+    onpaneclick={restoreKept}
+    onselectionend={restoreKept}
     minZoom={0.1}
     maxZoom={3}
     snapGrid={[10, 10]}
@@ -89,7 +124,17 @@
         patternColor={look.pattern}
       />
     {/key}
-    <Controls showLock={false} position="bottom-left" />
+    <Controls showLock={false} position="bottom-left">
+      {#if app.meta && !app.replay}
+        <ControlButton
+          class={['select-ctl', { active: app.selectMode }]}
+          title={t('Select several: tap to add or remove, drag on empty space to draw a box')}
+          aria-label={t('Select several')}
+          aria-pressed={app.selectMode}
+          onclick={() => (app.selectMode = !app.selectMode)}
+        ><Icon name="select" size={16} /></ControlButton>
+      {/if}
+    </Controls>
     <MiniMap
       pannable
       zoomable

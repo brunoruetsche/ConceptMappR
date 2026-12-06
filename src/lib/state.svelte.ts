@@ -135,6 +135,8 @@ class Workspace {
   relabels = $state<Record<string, { label: string; rationale?: string }>>({});
   /** "Show on map" is active: missing elements follow the comparison live. */
   showingMissing = $state(false);
+  /** Select mode (for touch screens): taps add to or remove from the selection, dragging draws a box. */
+  selectMode = $state(false);
 
   flow: Flow | null = null; // set by the canvas
   lastSaved = '';
@@ -1022,6 +1024,27 @@ class Workspace {
   selectEdge(id: string, add = false) {
     if (!add) this.nodes = this.nodes.map((n) => (n.selected ? { ...n, selected: false } : n));
     this.edges = this.edges.map((e) => (e.id === id ? { ...e, selected: add ? !e.selected : true } : add ? e : e.selected ? { ...e, selected: false } : e));
+  }
+
+  /** Adds a concept or link to the selection, or removes it (select mode). */
+  toggleSelected(id: string) {
+    if (this.nodes.some((n) => n.id === id)) this.nodes = this.nodes.map((n) => (n.id === id ? { ...n, selected: !n.selected } : n));
+    else this.edges = this.edges.map((e) => (e.id === id ? { ...e, selected: !e.selected } : e));
+  }
+
+  /** Adds these concepts and links to the selection. */
+  addToSelection(ids: string[]) {
+    const set = new Set(ids);
+    this.nodes = this.nodes.map((n) => (set.has(n.id) && !n.selected ? { ...n, selected: true } : n));
+    this.edges = this.edges.map((e) => (set.has(e.id) && !e.selected ? { ...e, selected: true } : e));
+  }
+
+  /** Deletes the selected concepts and links (and the links of deleted concepts), like the Delete key. */
+  deleteSelection() {
+    const nodes = this.selectedNodes;
+    const edges = this.selectedEdges;
+    if (!nodes.length && !edges.length) return;
+    this.flow?.deleteElements({ nodes, edges });
   }
 
   /** Selects a concept or link (also suggestions) and zooms to it. */

@@ -37,7 +37,7 @@
   tabindex="-1"
   ondblclick={(e) => { e.stopPropagation(); app.editingId = id; }}
 >
-  <NodeResizer isVisible={selected} minWidth={60} minHeight={36} color="#4c6ef5" />
+  <NodeResizer isVisible={selected && !app.selectMode && app.selectedNodes.length === 1} minWidth={60} minHeight={36} color="#4c6ef5" />
 
   {#if polygon && !imageOnly}
     <svg class="shape-bg" viewBox="0 0 100 100" preserveAspectRatio="none">

@@ -131,6 +131,7 @@ export const de: Record<string, string> = {
   Degree: 'Grad',
   Delete: 'Löschen',
   'Delete profile': 'Profil löschen',
+  'Delete selection (Del)': 'Auswahl löschen (Entf)',
   'Delete {name} and all maps? This cannot be undone.': '{name} und alle Maps löschen? Das kann nicht rückgängig gemacht werden.',
   'Delete?': 'Löschen?',
   Density: 'Dichte',
@@ -305,6 +306,9 @@ export const de: Record<string, string> = {
   'Says plainly what to fix': 'Sagt klar, was zu verbessern ist',
   Scores: 'Werte',
   'Select a concept or link to change its shape, color and text.': 'Wähle einen Begriff oder eine Verbindung, um Form, Farbe und Text zu ändern.',
+  'Select several': 'Mehrere auswählen',
+  'Select several: tap to add or remove, drag on empty space to draw a box':
+    'Mehrere auswählen: Antippen fügt hinzu oder entfernt, Ziehen auf leerer Fläche zieht einen Rahmen auf',
   Send: 'Senden',
   Shape: 'Form',
   'Share of all possible links that exist': 'Anteil der möglichen Verbindungen, die vorhanden sind',

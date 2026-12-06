@@ -116,6 +116,13 @@ kbd { font: 500 11px/1.6 inherit; border: 1px solid var(--border); border-bottom
 .link-btn:hover { text-decoration: underline; }
 .icon-btn { border: none; background: transparent; font-size: 17px; width: 34px; height: 34px; border-radius: 8px; color: var(--text-2); }
 .icon-btn:hover { background: var(--subtle); }
+.icon-btn:disabled { opacity: 0.35; background: transparent; cursor: default; }
+.icon-btn.active { background: var(--accent-soft); color: var(--accent); }
+.delete-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.delete-btn .count {
+  position: absolute; top: 1px; right: 0; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px;
+  background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; line-height: 15px; font-variant-numeric: tabular-nums;
+}
 
 .menu-wrap { position: relative; }
 .menu {
@@ -788,6 +795,8 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .svelte-flow__minimap { border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--border); }
 .svelte-flow__controls { box-shadow: var(--shadow); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
 .svelte-flow__controls-button { border-bottom-color: var(--border); }
+.svelte-flow__controls-button.select-ctl svg { fill: none; max-width: 16px; max-height: 16px; }
+.svelte-flow__controls-button.select-ctl.active { background: var(--accent-soft); color: var(--accent); }
 
 /* ---------- Login ---------- */
 .login {
@@ -1161,7 +1170,8 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
   .toolbar { order: 10; flex-basis: 100%; margin-left: 0; gap: 4px; flex-wrap: wrap; position: relative; }
   .toolbar .menu-wrap { position: static; }
   .toolbar .menu, .toolbar .menu.right { left: 0; right: 0; min-width: 0; }
-  .toolbar .btn { padding: 6px 9px; }
+  .toolbar .btn { padding: 6px 8px; }
+  .toolbar .icon-btn { width: 31px; }
   .btn-text { display: none; }
 
   /* Side panel as a bottom sheet, so the map stays visible above it. */

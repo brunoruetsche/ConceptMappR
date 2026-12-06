@@ -67,7 +67,7 @@
           : undefined}
         role="button"
         tabindex="-1"
-        onclick={(e) => { if (!editing) { e.stopPropagation(); app.selectEdge(id, e.shiftKey || e.metaKey || e.ctrlKey); } }}
+        onclick={(e) => { if (!editing) { e.stopPropagation(); app.selectEdge(id, app.selectMode || e.shiftKey || e.metaKey || e.ctrlKey); } }}
         onkeydown={(e) => { if (e.key === 'Enter' && !editing) { e.preventDefault(); if (selected) app.editingId = id; else app.selectEdge(id); } }}
         ondblclick={(e) => { e.stopPropagation(); app.editingId = id; }}
       >
