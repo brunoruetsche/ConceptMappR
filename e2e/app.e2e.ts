@@ -1,3 +1,5 @@
+/// <reference lib="dom" />
+// (DOM types: code in page.evaluate runs in the browser.)
 // The main flows in a real browser, against the production build.
 // Each test starts with an empty browser profile (no maps, no profiles).
 import { expect, test } from '@playwright/test';
@@ -271,5 +273,41 @@ test.describe('on a phone', () => {
     await expect(page.locator('.svelte-flow__node-concept.selected')).toHaveCount(total);
     await page.getByRole('button', { name: 'Select several' }).click();
     await expect(page.getByRole('button', { name: 'Select several' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('in select mode, two fingers still move and zoom the map', async ({ page }) => {
+    await signIn(page);
+    await page.getByRole('button', { name: 'Show or hide the map library' }).click();
+    await addFiles(page, ['samples/comparison/PrimaryMap1.txt']);
+    await expect(page.locator('.title-input')).toHaveValue('PrimaryMap1');
+    await page.getByRole('button', { name: 'Select several' }).click();
+    await page.locator('.svelte-flow__node-concept').getByText('Pi', { exact: true }).tap();
+    const viewport = () => page.locator('.svelte-flow__viewport').getAttribute('style');
+    const before = await viewport();
+
+    // Two points on empty space, 60 px apart, moved apart to 180 px (a real two-finger touch).
+    const [a, b] = await page.evaluate(() => {
+      const r = document.querySelector('.svelte-flow__pane')!.getBoundingClientRect();
+      const free = (x: number, y: number) => document.elementFromPoint(x, y)?.classList.contains('svelte-flow__pane');
+      for (let y = r.bottom - 120; y > r.top + 120; y -= 20)
+        for (let x = r.left + 100; x < r.right - 160; x += 20)
+          if ([-90, -30, 30, 90].every((d) => free(x + 60 + d, y))) return [{ x: x + 30, y }, { x: x + 90, y }];
+      throw new Error('no empty space');
+    });
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', d: number) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x: a.x - d, y: a.y, id: 1 }, { x: b.x + d, y: b.y, id: 2 }],
+      });
+    await touch('touchStart', 0);
+    for (const d of [10, 20, 30, 40, 50, 60]) await touch('touchMove', d);
+    await touch('touchEnd', 60);
+
+    const after = await viewport();
+    const scale = (s: string | null) => Number(/scale\(([\d.]+)\)/.exec(s ?? '')![1]);
+    expect(scale(after)).toBeGreaterThan(scale(before) * 2);
+    await expect(page.locator('.svelte-flow__node-concept.selected')).toHaveCount(1);
+    await expect(page.locator('.svelte-flow__selection')).toHaveCount(0);
   });
 });

@@ -64,9 +64,47 @@
   // in select mode it is kept, so a box adds to it.
   let kept: string[] | null = null;
   function onpointerdowncapture(e: PointerEvent) {
-    kept = selecting && (e.target as HTMLElement).classList.contains('svelte-flow__pane')
-      ? [...app.nodes, ...app.edges].filter((x) => x.selected).map((x) => x.id)
-      : null;
+    if (e.isPrimary) {
+      kept = selecting && (e.target as HTMLElement).classList.contains('svelte-flow__pane')
+        ? [...app.nodes, ...app.edges].filter((x) => x.selected).map((x) => x.id)
+        : null;
+    }
+    trackTouch(e);
+  }
+  // In select mode one finger draws a box, so the canvas does not move the map on touch
+  // at all; two fingers move and zoom it here instead (and the box is not extended).
+  const touches = new Map<number, { x: number; y: number }>();
+  let pinch: { dist: number; cx: number; cy: number; vp: { x: number; y: number; zoom: number } } | null = null;
+  let pinched = false; // until all fingers are lifted
+  function spread() {
+    const r = wrapper.getBoundingClientRect();
+    const [a, b] = [...touches.values()];
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2 - r.left, cy: (a.y + b.y) / 2 - r.top };
+  }
+  function trackTouch(e: PointerEvent) {
+    if (!selecting || e.pointerType !== 'touch') return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) {
+      pinch = { ...spread(), vp: flow.getViewport() };
+      pinched = true;
+    }
+  }
+  function onpointermovecapture(e: PointerEvent) {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!pinched) return;
+    e.stopPropagation();
+    if (!pinch || touches.size < 2) return;
+    const now = spread();
+    const zoom = Math.min(3, Math.max(0.1, pinch.vp.zoom * (now.dist / pinch.dist)));
+    const k = zoom / pinch.vp.zoom;
+    // The point between the fingers stays under them while they move apart or together.
+    flow.setViewport({ zoom, x: now.cx - (pinch.cx - pinch.vp.x) * k, y: now.cy - (pinch.cy - pinch.vp.y) * k });
+  }
+  function onpointerupcapture(e: PointerEvent) {
+    if (!touches.delete(e.pointerId)) return;
+    if (touches.size < 2) pinch = null;
+    if (touches.size === 0) pinched = false;
   }
   function restoreKept() {
     const ids = kept;
@@ -84,6 +122,9 @@
   role="application"
   {onclickcapture}
   {onpointerdowncapture}
+  {onpointermovecapture}
+  {onpointerupcapture}
+  onpointercancelcapture={onpointerupcapture}
   ondblclick={(e) => {
     if (!selecting && (e.target as HTMLElement).classList.contains('svelte-flow__pane')) {
       app.addNodeAt(flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
