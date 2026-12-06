@@ -3,7 +3,7 @@
   drawn in the current text color.
 -->
 <script lang="ts">
-  let { name, size = 16, weight = 2 }: { weight?: number; name: 'check' | 'approx' | 'unequal' | 'send' | 'image' | 'vector' | 'chart' | 'table' | 'file' | 'braces' | 'network' | 'archive' | 'panel' | 'trash' | 'select'; size?: number } = $props();
+  let { name, size = 16, weight = 2 }: { weight?: number; name: 'check' | 'approx' | 'unequal' | 'send' | 'image' | 'vector' | 'chart' | 'table' | 'file' | 'braces' | 'network' | 'archive' | 'panel' | 'trash' | 'select' | 'layout' | 'view' | 'export'; size?: number } = $props();
 </script>
 
 <svg class="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={weight} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -33,6 +33,12 @@
     <rect x="2" y="3" width="20" height="5" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" /><path d="M10 12h4" />
   {:else if name === 'panel'}
     <rect x="3" y="3" width="18" height="18" rx="2" /><path d="M15 3v18" />
+  {:else if name === 'layout'}
+    <rect x="3" y="3" width="8" height="8" rx="2" /><path d="M7 11v4a2 2 0 0 0 2 2h4" /><rect x="13" y="13" width="8" height="8" rx="2" />
+  {:else if name === 'view'}
+    <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" /><circle cx="12" cy="12" r="3" />
+  {:else if name === 'export'}
+    <path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" />
   {:else if name === 'trash'}
     <path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><path d="M10 11v6" /><path d="M14 11v6" />
   {:else if name === 'select'}

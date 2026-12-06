@@ -181,8 +181,9 @@
       <button class="icon-btn" title={t('Redo (⇧⌘/Ctrl Z)')} onclick={() => app.redo()}>↷</button>
       {@const selCount = app.selectedNodes.length + app.selectedEdges.length}
       <button class="icon-btn delete-btn" title={t('Delete selection (Del)')} aria-label={t('Delete selection (Del)')} disabled={!selCount} onclick={() => app.deleteSelection()}><Icon name="trash" size={17} />{#if selCount}<span class="count">{selCount}</span>{/if}</button>
+      <button class="icon-btn" class:active={app.selectMode} title={t('Select several: tap to add or remove, drag on empty space to draw a box')} aria-label={t('Select several')} aria-pressed={app.selectMode} onclick={() => (app.selectMode = !app.selectMode)}><Icon name="select" size={17} /></button>
       <div class="menu-wrap">
-        <button class="btn" onclick={() => (menu = menu === 'layout' ? null : 'layout')}>{t('Layout')} ▾</button>
+        <button class="btn menu-btn" title={t('Layout')} aria-label={t('Layout')} onclick={() => (menu = menu === 'layout' ? null : 'layout')}><span class="btn-icon"><Icon name="layout" size={17} /></span><span class="btn-label">{t('Layout')}</span> ▾</button>
         {#if menu === 'layout'}
           <div class="menu layout-menu" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
             <button
@@ -212,7 +213,7 @@
       </div>
       {/if}
       <div class="menu-wrap">
-        <button class="btn" onclick={() => (menu = menu === 'view' ? null : 'view')}>{t('View')} ▾</button>
+        <button class="btn menu-btn" title={t('View')} aria-label={t('View')} onclick={() => (menu = menu === 'view' ? null : 'view')}><span class="btn-icon"><Icon name="view" size={17} /></span><span class="btn-label">{t('View')}</span> ▾</button>
         {#if menu === 'view'}
           <div class="menu" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
             <span class="menu-group">{t('Canvas')}</span>
@@ -234,7 +235,7 @@
       </div>
       {#if app.meta && !app.replay}
       <div class="menu-wrap">
-        <button class="btn" onclick={() => (menu = menu === 'export' ? null : 'export')}>{t('Export')} ▾</button>
+        <button class="btn menu-btn" title={t('Export')} aria-label={t('Export')} onclick={() => (menu = menu === 'export' ? null : 'export')}><span class="btn-icon"><Icon name="export" size={17} /></span><span class="btn-label">{t('Export')}</span> ▾</button>
         {#if menu === 'export'}
           <div class="menu right export-menu" role="menu" tabindex="-1" onmouseleave={() => (menu = null)}>
             {#snippet item(icon: Parameters<typeof Icon>[1]['name'], label: string, hint: string, run: () => void)}

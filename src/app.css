@@ -118,6 +118,8 @@ kbd { font: 500 11px/1.6 inherit; border: 1px solid var(--border); border-bottom
 .icon-btn:hover { background: var(--subtle); }
 .icon-btn:disabled { opacity: 0.35; background: transparent; cursor: default; }
 .icon-btn.active { background: var(--accent-soft); color: var(--accent); }
+.menu-btn .btn-icon { display: none; }
+.menu-btn .btn-icon .icon { display: block; }
 .delete-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; }
 .delete-btn .count {
   position: absolute; top: 1px; right: 0; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px;
@@ -795,8 +797,6 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 .svelte-flow__minimap { border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--border); }
 .svelte-flow__controls { box-shadow: var(--shadow); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
 .svelte-flow__controls-button { border-bottom-color: var(--border); }
-.svelte-flow__controls-button.select-ctl svg { fill: none; max-width: 16px; max-height: 16px; }
-.svelte-flow__controls-button.select-ctl.active { background: var(--accent-soft); color: var(--accent); }
 
 /* ---------- Login ---------- */
 .login {
@@ -1173,6 +1173,9 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
   .toolbar .btn { padding: 6px 8px; }
   .toolbar .icon-btn { width: 31px; }
   .btn-text { display: none; }
+  .menu-btn { display: inline-flex; align-items: center; gap: 2px; }
+  .menu-btn .btn-icon { display: inline; }
+  .menu-btn .btn-label { display: none; }
 
   /* Side panel as a bottom sheet, so the map stays visible above it. */
   .sidepanel {

@@ -3,7 +3,6 @@
     Background,
     BackgroundVariant,
     ConnectionMode,
-    ControlButton,
     Controls,
     MiniMap,
     SvelteFlow,
@@ -13,7 +12,6 @@
   import '@xyflow/svelte/dist/style.css';
   import { app } from './state.svelte';
   import { CANVAS_STYLES, type ConceptData } from './model';
-  import Icon from './ui/Icon.svelte';
   import ConceptNode from './ConceptNode.svelte';
   import GhostNode from './GhostNode.svelte';
   import LinkEdge from './LinkEdge.svelte';
@@ -124,17 +122,7 @@
         patternColor={look.pattern}
       />
     {/key}
-    <Controls showLock={false} position="bottom-left">
-      {#if app.meta && !app.replay}
-        <ControlButton
-          class={['select-ctl', { active: app.selectMode }]}
-          title={t('Select several: tap to add or remove, drag on empty space to draw a box')}
-          aria-label={t('Select several')}
-          aria-pressed={app.selectMode}
-          onclick={() => (app.selectMode = !app.selectMode)}
-        ><Icon name="select" size={16} /></ControlButton>
-      {/if}
-    </Controls>
+    <Controls showLock={false} position="bottom-left" />
     <MiniMap
       pannable
       zoomable
