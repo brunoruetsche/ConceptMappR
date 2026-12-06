@@ -118,8 +118,13 @@ kbd { font: 500 11px/1.6 inherit; border: 1px solid var(--border); border-bottom
 .icon-btn:hover { background: var(--subtle); }
 .icon-btn:disabled { opacity: 0.35; background: transparent; cursor: default; }
 .icon-btn.active { background: var(--accent-soft); color: var(--accent); }
-.menu-btn .btn-icon { display: none; }
+.menu-btn { display: inline-flex; align-items: center; gap: 5px; }
 .menu-btn .btn-icon .icon { display: block; }
+/* Narrower screens: the menus show their icon only (the name stays as tooltip and label). */
+@media (max-width: 1100px) {
+  .menu-btn { gap: 2px; }
+  .menu-btn .btn-label { display: none; }
+}
 .delete-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; }
 .delete-btn .count {
   position: absolute; top: 1px; right: 0; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px;
@@ -1162,6 +1167,13 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
   .panel-close { display: grid; place-items: center; }
 }
 
+/* Small tablets and narrow windows: the toolbar gets its own row, so the title keeps room. */
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; row-gap: 4px; }
+  .toolbar { order: 10; flex-basis: 100%; margin-left: 0; flex-wrap: wrap; position: relative; }
+  .toolbar .menu-wrap { position: static; }
+  .toolbar .menu, .toolbar .menu.right { left: 0; right: 0; min-width: 0; }
+}
 @media (max-width: 640px) {
   .topbar { flex-wrap: wrap; row-gap: 4px; }
   .topbar .brand { display: none; }
@@ -1173,9 +1185,6 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
   .toolbar .btn { padding: 6px 8px; }
   .toolbar .icon-btn { width: 31px; }
   .btn-text { display: none; }
-  .menu-btn { display: inline-flex; align-items: center; gap: 2px; }
-  .menu-btn .btn-icon { display: inline; }
-  .menu-btn .btn-label { display: none; }
 
   /* Side panel as a bottom sheet, so the map stays visible above it. */
   .sidepanel {
