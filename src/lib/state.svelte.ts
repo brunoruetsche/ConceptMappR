@@ -1039,6 +1039,13 @@ class Workspace {
     this.edges = this.edges.map((e) => (set.has(e.id) && !e.selected ? { ...e, selected: true } : e));
   }
 
+  /** Selects exactly these concepts and links. */
+  setSelection(ids: string[]) {
+    const set = new Set(ids);
+    this.nodes = this.nodes.map((n) => (!!n.selected !== set.has(n.id) ? { ...n, selected: set.has(n.id) } : n));
+    this.edges = this.edges.map((e) => (!!e.selected !== set.has(e.id) ? { ...e, selected: set.has(e.id) } : e));
+  }
+
   /** Deletes the selected concepts and links (and the links of deleted concepts), like the Delete key. */
   deleteSelection() {
     const nodes = this.selectedNodes;

@@ -300,8 +300,14 @@ test.describe('on a phone', () => {
         type,
         touchPoints: type === 'touchEnd' ? [] : [{ x: a.x - d, y: a.y, id: 1 }, { x: b.x + d, y: b.y, id: 2 }],
       });
+    // As with a real hand: the first finger lands and moves a little before the second one.
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a.x, y: a.y, id: 1 }] });
+    for (const d of [4, 8, 12]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x - d, y: a.y + d, id: 1 }] });
     await touch('touchStart', 0);
     for (const d of [10, 20, 30, 40, 50, 60]) await touch('touchMove', d);
+    // Real fingers are lifted one after the other.
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a.x - 60, y: a.y, id: 1 }] });
+    await page.waitForTimeout(150);
     await touch('touchEnd', 60);
 
     const after = await viewport();
@@ -309,5 +315,20 @@ test.describe('on a phone', () => {
     expect(scale(after)).toBeGreaterThan(scale(before) * 2);
     await expect(page.locator('.svelte-flow__node-concept.selected')).toHaveCount(1);
     await expect(page.locator('.svelte-flow__selection')).toHaveCount(0);
+
+    // The first finger on a concept: the concept is not dragged and the selection stays.
+    const rho = page.locator('.svelte-flow__node-concept').filter({ has: page.getByText('Rho', { exact: true }) });
+    const rhoBox = (await rho.boundingBox())!;
+    const rhoAt = await rho.getAttribute('style');
+    const p1 = { x: rhoBox.x + rhoBox.width / 2, y: rhoBox.y + rhoBox.height / 2 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p1.x, y: p1.y, id: 1 }] });
+    for (const d of [4, 8, 12]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p1.x + d, y: p1.y, id: 1 }] });
+    const p2 = { x: p1.x + 12, y: p1.y + 150 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p1.x + 12, y: p1.y, id: 1 }, { ...p2, id: 2 }] });
+    for (const d of [10, 20, 30]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: p1.x + 12, y: p1.y - d, id: 1 }, { x: p2.x, y: p2.y + d, id: 2 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(page.locator('.svelte-flow__node-concept.selected')).toHaveText(['Pi']);
+    expect(await rho.getAttribute('style')).toMatch(/translate\([^)]*\)/);
+    expect(/translate\(([^)]*)\)/.exec((await rho.getAttribute('style'))!)![1]).toBe(/translate\(([^)]*)\)/.exec(rhoAt!)![1]);
   });
 });

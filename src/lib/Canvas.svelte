@@ -52,6 +52,8 @@
   const selecting = $derived(app.selectMode && !app.replay);
   function onclickcapture(e: MouseEvent) {
     if (!selecting) return;
+    // A click right after a two-finger gesture is part of it, not a tap.
+    if (performance.now() - pinchEnded < 400) return e.stopPropagation();
     const target = e.target as HTMLElement;
     if (target.closest('button, input, textarea, [contenteditable="true"], .link-label, .svelte-flow__controls, .svelte-flow__minimap')) return;
     const id = target.closest('.svelte-flow__node-concept, .svelte-flow__edge')?.getAttribute('data-id');
@@ -76,6 +78,10 @@
   const touches = new Map<number, { x: number; y: number }>();
   let pinch: { dist: number; cx: number; cy: number; vp: { x: number; y: number; zoom: number } } | null = null;
   let pinched = false; // until all fingers are lifted
+  let pinchEnded = 0;
+  // The selection when the first finger touched: the canvas may clear it during the gesture
+  // (the first finger starts a box), so it is set again when the gesture ends.
+  let gestureSelection: string[] = [];
   function spread() {
     const r = wrapper.getBoundingClientRect();
     const [a, b] = [...touches.values()];
@@ -83,6 +89,7 @@
   }
   function trackTouch(e: PointerEvent) {
     if (!selecting || e.pointerType !== 'touch') return;
+    if (touches.size === 0) gestureSelection = [...app.nodes, ...app.edges].filter((x) => x.selected).map((x) => x.id);
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (touches.size === 2) {
       pinch = { ...spread(), vp: flow.getViewport() };
@@ -104,7 +111,16 @@
   function onpointerupcapture(e: PointerEvent) {
     if (!touches.delete(e.pointerId)) return;
     if (touches.size < 2) pinch = null;
-    if (touches.size === 0) pinched = false;
+    if (touches.size === 0 && pinched) {
+      pinched = false;
+      pinchEnded = performance.now();
+      const ids = gestureSelection;
+      setTimeout(() => app.setSelection(ids), 60);
+    }
+  }
+  // Two fingers do not drag a concept that one of them is on.
+  function ontouchmovecapture(e: TouchEvent) {
+    if (pinched) e.stopPropagation();
   }
   function restoreKept() {
     const ids = kept;
@@ -125,6 +141,7 @@
   {onpointermovecapture}
   {onpointerupcapture}
   onpointercancelcapture={onpointerupcapture}
+  {ontouchmovecapture}
   ondblclick={(e) => {
     if (!selecting && (e.target as HTMLElement).classList.contains('svelte-flow__pane')) {
       app.addNodeAt(flow.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
