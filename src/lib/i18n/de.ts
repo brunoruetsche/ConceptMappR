@@ -706,4 +706,17 @@ export const de: Record<string, string> = {
   'Back up now': 'Jetzt sichern',
   'Remind me again in 3 days': 'In 3 Tagen wieder erinnern',
   'Later': 'Später',
+  // --- Language model set by the site ---------------------------------------------
+  'The language model of this site is not reachable at the moment. Please try again later or tell the people who run the site.':
+    'Das Sprachmodell dieser Website ist im Moment nicht erreichbar. Versuche es später noch einmal oder melde es den Betreibern der Website.',
+  'The model “{model}” is not available on the server of this site. Please tell the people who run the site.':
+    'Das Modell «{model}» ist auf dem Server dieser Website nicht verfügbar. Bitte melde es den Betreibern der Website.',
+  'Set by this site':
+    'Von dieser Website festgelegt',
+  'Check connection':
+    'Verbindung prüfen',
+  'This site provides the language model; it is the same for everyone using the site.':
+    'Diese Website stellt das Sprachmodell bereit; es ist für alle gleich, die die Website nutzen.',
+  'This site provides a language model. Under Connection you can use another OpenAI-compatible endpoint instead.':
+    'Diese Website stellt ein Sprachmodell bereit. Unter «Verbindung» kannst du stattdessen einen anderen OpenAI-kompatiblen Endpunkt verwenden.',
 };

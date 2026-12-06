@@ -21,22 +21,47 @@ export type LlmSettings = {
   thinking: boolean;
 };
 
+/**
+ * Settings of the deployment, from config.js next to index.html (see public/config.js;
+ * the Docker image writes it from environment variables). Read when the app starts.
+ */
+export type SiteConfig = {
+  llm?: {
+    /** Endpoint the browser uses, e.g. '/llm/v1' (forwarded by the web server). */
+    baseUrl?: string;
+    /** Model to use. */
+    model?: string;
+    /** Users cannot change endpoint, API key and model. */
+    locked?: boolean;
+  };
+};
+const SITE: SiteConfig = (typeof window !== 'undefined' && (window as { CONCEPTMAPPR_CONFIG?: SiteConfig }).CONCEPTMAPPR_CONFIG) || {};
+const SITE_LLM = SITE.llm ?? {};
+
 /** Ollama on the visitor's own computer, for the published app. */
 export const LOCAL_OLLAMA = 'http://localhost:11434/v1';
 /** True when the /llm proxy of the dev server is there. */
 export const HAS_PROXY = import.meta.env.DEV;
+/** The site provides the language model (dev proxy or a configured server), not the visitor's computer. */
+export const SITE_PROVIDES_LLM = HAS_PROXY || !!SITE_LLM.baseUrl;
+/** Endpoint and model are set by the deployment and cannot be changed. */
+export const LLM_LOCKED = !!SITE_LLM.locked;
 
 export const DEFAULT_LLM: LlmSettings = {
-  baseUrl: HAS_PROXY ? '/llm/v1' : LOCAL_OLLAMA,
-  model: 'llama3.1:8b',
+  baseUrl: SITE_LLM.baseUrl || (HAS_PROXY ? '/llm/v1' : LOCAL_OLLAMA),
+  model: SITE_LLM.model || 'llama3.1:8b',
   apiKey: '',
   style: 'socratic',
   thinking: false,
 };
 
-/** Settings saved by another setup (e.g. the dev proxy path) that cannot work here. */
+/**
+ * The saved settings as far as they can be used here: the deployment's endpoint and model
+ * when they are locked; otherwise no path of a proxy that is not there (e.g. the dev proxy).
+ */
 export function usableSettings(s: LlmSettings): LlmSettings {
-  return !HAS_PROXY && s.baseUrl.startsWith('/') ? { ...s, baseUrl: LOCAL_OLLAMA } : s;
+  if (LLM_LOCKED) return { ...s, baseUrl: DEFAULT_LLM.baseUrl, model: DEFAULT_LLM.model, apiKey: '' };
+  return !SITE_PROVIDES_LLM && s.baseUrl.startsWith('/') ? { ...s, baseUrl: LOCAL_OLLAMA } : s;
 }
 
 export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
@@ -97,7 +122,8 @@ function headers(s: LlmSettings) {
 /** What to tell people when the model list could not be loaded: the server's message, or how to start Ollama. */
 export function modelErrorMessage(msg: string, s: LlmSettings): string {
   if (!/fetch|network|timeout|load failed|404|502|503|504|500/i.test(msg)) return msg;
-  return HAS_PROXY || !s.baseUrl.startsWith(LOCAL_OLLAMA.slice(0, 22))
+  if (LLM_LOCKED) return t('The language model of this site is not reachable at the moment. Please try again later or tell the people who run the site.');
+  return SITE_PROVIDES_LLM || !s.baseUrl.startsWith(LOCAL_OLLAMA.slice(0, 22))
     ? t('No language model reachable at {url}. Is Ollama running?', { url: s.baseUrl })
     : t('No language model found on this computer. The assistant needs Ollama, started so that this site may use it: {cmd}', { cmd: `OLLAMA_ORIGINS=${location.origin} ollama serve` });
 }

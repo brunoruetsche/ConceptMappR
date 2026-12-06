@@ -31,6 +31,33 @@ OLLAMA_ORIGINS=https://brunoruetsche.github.io ollama serve
 
 Without it, the assistant and LLM matching show how to set this up and link to a step-by-step guide for Mac, Windows and Linux (`public/assistant-setup.html`, English and German, published at `…/ConceptMappR/assistant-setup.html`); everything else works.
 
+### Deploy (own server, Docker)
+
+The image serves the app with nginx and can forward the assistant's requests to a language model server, so visitors' browsers only talk to your site and an API key stays on the server. Everything is set with environment variables when the container starts; the same image works for every setup.
+
+```bash
+docker build -t conceptmappr .
+docker run -p 8080:8080 \
+  -e LLM_UPSTREAM=http://my-llm-server:11434/v1 \
+  -e LLM_MODEL=llama3.1:8b \
+  -e LLM_LOCKED=true \
+  conceptmappr
+```
+
+| Variable | Meaning |
+|---|---|
+| `LLM_UPSTREAM` | OpenAI-compatible server (with `/v1`) that `/llm` is forwarded to, e.g. Ollama, vLLM or a Swiss-hosted provider |
+| `LLM_API_KEY` | API key for `LLM_UPSTREAM`; nginx adds it, it never reaches the browser |
+| `LLM_ENDPOINT` | Endpoint the browser uses, if not `/llm` (e.g. another server that allows this site) |
+| `LLM_MODEL` | Model to use |
+| `LLM_LOCKED` | `true`: users cannot change endpoint and model (no **Connection** settings); default `false`: these are only the defaults |
+
+Without any of them the container behaves like GitHub Pages: everyone uses Ollama on their own computer. `docker-compose.yml` runs the app together with Ollama on one server. To serve the app from a subpath, build with `--build-arg BASE_PATH=/conceptmappr/`. The container listens on port 8080 over plain HTTP; put it behind your HTTPS reverse proxy.
+
+The image has no access control: whoever can open the site can use the language model behind `/llm`. Run it inside a school network, or behind a login the reverse proxy provides (e.g. the school's Microsoft or Google accounts via oauth2-proxy, or a password).
+
+The same settings work on any web server without Docker: they are in `config.js` next to `index.html` (see the comments in `public/config.js`), read when the app starts, so changing them needs no rebuild.
+
 ### Languages
 
 English and German (profile screen and profile menu). Texts go through `t()` in `src/lib/i18n.svelte.ts`, with the English text as key; translations are in `src/lib/i18n/de.ts`. `npm test` fails when a text has no German translation.
@@ -46,7 +73,7 @@ npm run dev
 LLM_TARGET=http://localhost:8000 npm run dev
 ```
 
-The model name, endpoint and API key can be changed under **Assistant → Connection**.
+The model name, endpoint and API key can be changed under **Assistant → Connection**, unless the deployment has locked them (`LLM_LOCKED`, see above).
 
 ## Where data is stored
 

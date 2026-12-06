@@ -4,7 +4,7 @@
   import { app, type ResolvedSuggestion } from '../state.svelte';
   import { nodeText } from '../model';
   import { setupGuideUrl, t } from '../i18n.svelte';
-  import { HAS_PROXY, describeMap, streamChat, suggest, systemPrompt, type ChatMessage } from '../llm';
+  import { HAS_PROXY, LLM_LOCKED, SITE_PROVIDES_LLM, describeMap, streamChat, suggest, systemPrompt, type ChatMessage } from '../llm';
   import Section from '../ui/Section.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import ModelPicker from '../ModelPicker.svelte';
@@ -109,7 +109,11 @@
   <Section title={t('Model')}>
     {#snippet info()}
       <p>{t('The language model that gives feedback. It runs on a server you choose; your map is sent to it with each request, so use one on this computer or a Swiss-hosted one.')}</p>
-      {#if HAS_PROXY}
+      {#if LLM_LOCKED}
+        <p>{t('This site provides the language model; it is the same for everyone using the site.')}</p>
+      {:else if SITE_PROVIDES_LLM && !HAS_PROXY}
+        <p>{t('This site provides a language model. Under Connection you can use another OpenAI-compatible endpoint instead.')}</p>
+      {:else if HAS_PROXY}
         <p>{@html t('Under <b>Connection</b>: <code>/llm/v1</code> is forwarded by the dev server to Ollama on this computer (<code>LLM_TARGET</code>, default <code>http://localhost:11434</code>). Any OpenAI-compatible endpoint works, e.g. vLLM.')}</p>
       {:else}
         <p>{@html t('To use the assistant here, install <b>Ollama</b> on your computer, download a model (e.g. <code>ollama pull llama3.1:8b</code>) and start it so that this website may use it:')}</p>

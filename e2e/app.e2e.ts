@@ -207,6 +207,20 @@ test.beforeAll(() => {
   for (const f of ['samples/comparison/PrimaryMap1.txt', 'samples/aggregation/students/Elias.tsv']) readFileSync(repoFile(f));
 });
 
+test('a site can set the language model so that users cannot change it', async ({ page }) => {
+  // What the Docker image writes into config.js with LLM_LOCKED=true.
+  await page.route('**/config.js', (r) =>
+    r.fulfill({ contentType: 'text/javascript', body: 'window.CONCEPTMAPPR_CONFIG = { llm: { baseUrl: "/site-llm", model: "site-model", locked: true } };' }),
+  );
+  await page.route('**/site-llm/models', (r) => r.fulfill({ json: { data: [{ id: 'other-model' }, { id: 'site-model' }] } }));
+  await signIn(page);
+  await page.locator('.tabs button', { hasText: 'Assistant' }).click();
+  await expect(page.locator('.model-fixed')).toHaveText('site-model');
+  await expect(page.locator('.status-dot.ok')).toBeVisible();
+  await expect(page.locator('.model-select')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Connection/ })).toHaveCount(0);
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 

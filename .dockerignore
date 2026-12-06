@@ -1,0 +1,10 @@
+node_modules
+dist
+legacy
+test-results
+playwright-report
+.git
+.github
+.vscode
+*.log
+.DS_Store

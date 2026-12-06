@@ -27,7 +27,7 @@ import { aggregateMaps, aggregateView, defaultMinCount, normLabel, sourceName, t
 import type { Shared } from './share';
 import * as db from './storage';
 import { fmtDate, t, tn } from './i18n.svelte';
-import { DEFAULT_LLM, groupSynonyms, listModels, matchWithLlm, modelErrorMessage, usableSettings, type LlmSettings, type Reconciliation, type Suggestion } from './llm';
+import { DEFAULT_LLM, LLM_LOCKED, groupSynonyms, listModels, matchWithLlm, modelErrorMessage, usableSettings, type LlmSettings, type Reconciliation, type Suggestion } from './llm';
 
 import { diffCounts, framesBounds, replayFrame, replaySegment, type Frame, type ReplayCounts, type ReplayFade, type ReplayKey } from './replay';
 import {
@@ -1326,6 +1326,7 @@ class Workspace {
   }
 
   setLlm(s: LlmSettings) {
+    s = usableSettings(s); // endpoint and model stay as the site set them, if locked
     const endpointChanged = s.baseUrl !== this.llm.baseUrl || s.apiKey !== this.llm.apiKey;
     this.llm = s;
     db.saveSettings(s);
@@ -1342,6 +1343,12 @@ class Workspace {
       this.models = models;
       this.modelStatus = 'ok';
       this.modelError = models.length ? '' : t('Connected, but no models are installed. Run e.g. “ollama pull qwen3:8b”.');
+      // A model set by the site stays; it is up to the site to install it.
+      if (LLM_LOCKED && models.length && !models.includes(this.llm.model)) {
+        this.modelStatus = 'error';
+        this.modelError = t('The model “{model}” is not available on the server of this site. Please tell the people who run the site.', { model: this.llm.model });
+        return;
+      }
       // Pick an installed model if the configured one is not available.
       if (models.length && !models.includes(this.llm.model)) {
         this.llm = { ...this.llm, model: models[0] };

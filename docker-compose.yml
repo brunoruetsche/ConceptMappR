@@ -1,0 +1,35 @@
+# ConceptMappR with its own language model (Ollama), everything on one server.
+#
+#   docker compose up -d --build
+#   docker compose exec ollama ollama pull llama3.1:8b   # once: download the model
+#
+# The app is then at http://<server>:8080 (put it behind your HTTPS reverse proxy).
+# Maps stay in each visitor's browser; only the assistant's requests reach the server.
+services:
+  app:
+    build: .
+    image: conceptmappr
+    ports:
+      - "8080:8080"
+    environment:
+      LLM_UPSTREAM: http://ollama:11434/v1  # where /llm is forwarded to
+      LLM_MODEL: llama3.1:8b
+      LLM_LOCKED: "true"                    # users cannot change endpoint and model
+      # LLM_API_KEY: ...                     # for a server that needs a key (stays on the server)
+    depends_on:
+      - ollama
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+    # With an NVIDIA GPU:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+
+volumes:
+  ollama:
