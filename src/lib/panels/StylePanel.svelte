@@ -3,9 +3,12 @@
   import { app } from '../state.svelte';
   import { LINK_COLORS, STROKES, THEMES, type ConceptData, type Direction, type LinkData, type Shape } from '../model';
   import Section from '../ui/Section.svelte';
+  import Icon from '../ui/Icon.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import Swatches from '../ui/Swatches.svelte';
   import { t, tn } from '../i18n.svelte';
+  // Touch screens get help with taps and toolbar buttons instead of mouse and keyboard.
+  const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
   const shapes: Shape[] = ['rounded', 'rectangle', 'ellipse', 'diamond', 'hexagon'];
   const SHAPE_NAMES: Record<Shape, string> = { rounded: 'Rounded', rectangle: 'Rectangle', ellipse: 'Ellipse', diamond: 'Diamond', hexagon: 'Hexagon' };
@@ -227,14 +230,25 @@
     </Section>
     <p class="hint">{t('Select a concept or link to change its shape, color and text.')}</p>
     <Section title={t('How to draw')}>
-      <ul class="help">
-        <li>{@html t('<b>Double-click</b> the canvas to add a concept')}</li>
-        <li>{@html t('<b>Drag from a dot</b> on a concept to link it; drop on empty space to create a new concept')}</li>
-        <li>{@html t('<b>Double-click</b> a concept or link to edit its text')}</li>
-        <li><kbd>N</kbd> {t('new concept')} · <kbd>Enter</kbd> {t('edit selection')} · <kbd>Del</kbd> {t('delete')}</li>
-        <li><kbd>⌘/Ctrl Z</kbd> {t('undo')} · <kbd>⇧⌘/Ctrl Z</kbd> {t('redo')} · <kbd>⌘/Ctrl D</kbd> {t('duplicate')}</li>
-        <li>{@html t('<b>Shift-drag</b> to select several elements')}</li>
-      </ul>
+      {#if touch}
+        <ul class="help">
+          <li>{@html t('<b>Double-tap</b> the canvas or tap <b>+</b> to add a concept')}</li>
+          <li>{@html t('<b>Drag from a dot</b> on a concept to link it; drop on empty space to create a new concept')}</li>
+          <li>{@html t('<b>Double-tap</b> a concept or link to edit its text')}</li>
+          <li><Icon name="select" size={14} /> {@html t('<b>Select several</b>: tap elements or drag a box on empty space')}</li>
+          <li><Icon name="trash" size={14} /> {t('deletes the selection')} · ↶ {t('undo')} · ↷ {t('redo')}</li>
+        </ul>
+      {:else}
+        <ul class="help">
+          <li>{@html t('<b>Double-click</b> the canvas to add a concept')}</li>
+          <li>{@html t('<b>Drag from a dot</b> on a concept to link it; drop on empty space to create a new concept')}</li>
+          <li>{@html t('<b>Double-click</b> a concept or link to edit its text')}</li>
+          <li><kbd>N</kbd> {t('new concept')} · <kbd>Enter</kbd> {t('edit selection')} · <kbd>Del</kbd> {t('delete')}</li>
+          <li><kbd>⌘/Ctrl Z</kbd> {t('undo')} · <kbd>⇧⌘/Ctrl Z</kbd> {t('redo')} · <kbd>⌘/Ctrl D</kbd> {t('duplicate')}</li>
+          <li>{@html t('<b>Shift-click</b> to add to the selection, <b>Shift-drag</b> to draw a box')}</li>
+          <li><Icon name="select" size={14} /> <Icon name="trash" size={14} /> {t('Selecting several and deleting also work from the toolbar')}</li>
+        </ul>
+      {/if}
     </Section>
   {/if}
 </div>

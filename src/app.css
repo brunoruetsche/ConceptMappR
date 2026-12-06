@@ -643,6 +643,7 @@ kbd { font: 500 11px/1.6 inherit; border: 1px solid var(--border); border-bottom
 .inline .num { min-width: 14px; text-align: right; font-variant-numeric: tabular-nums; }
 input[type='range'] { width: 100%; accent-color: var(--accent); }
 .help { margin: 0; padding-left: 18px; line-height: 1.9; font-size: 13px; color: var(--text-2); }
+.help .icon { vertical-align: -2px; }
 
 .segmented { display: flex; background: var(--subtle); border-radius: 9px; padding: 3px; gap: 2px; margin-top: 4px; }
 .segmented button {

@@ -23,7 +23,13 @@ export const de: Record<string, string> = {
   '<b>Own … in reference</b>: how much of your map also appears in the reference. A low value is not necessarily wrong: your map may contain valid ideas the reference lacks.':
     '<b>Eigene … in der Referenz</b>: wie viel deiner Map auch in der Referenz vorkommt. Ein tiefer Wert ist nicht unbedingt falsch: Deine Map kann gültige Ideen enthalten, die in der Referenz fehlen.',
   '<b>Reference … covered</b>: how much of the reference your map contains.': '<b>Abgedeckte … der Referenz</b>: wie viel der Referenz deine Map enthält.',
-  '<b>Shift-drag</b> to select several elements': '<b>Mit gedrückter Umschalttaste ziehen</b>, um mehrere Elemente auszuwählen',
+  '<b>Double-tap</b> anywhere to add your first concept,<br />or import a file from the library.':
+    '<b>Doppeltippen</b> irgendwo, um deinen ersten Begriff hinzuzufügen,<br />oder importiere eine Datei über die Bibliothek.',
+  '<b>Double-tap</b> a concept or link to edit its text': '<b>Doppeltippen</b> auf einen Begriff oder eine Verbindung, um den Text zu bearbeiten',
+  '<b>Double-tap</b> the canvas or tap <b>+</b> to add a concept': '<b>Doppeltippen</b> auf die Arbeitsfläche oder <b>+</b> antippen, um einen Begriff hinzuzufügen',
+  '<b>Select several</b>: tap elements or drag a box on empty space': '<b>Mehrere auswählen</b>: Elemente antippen oder auf leerer Fläche einen Rahmen aufziehen',
+  '<b>Shift-click</b> to add to the selection, <b>Shift-drag</b> to draw a box':
+    '<b>Umschalt-Klick</b> fügt zur Auswahl hinzu, <b>Umschalt-Ziehen</b> zieht einen Rahmen auf',
   '<b>Show on map</b> adds all of them as dashed suggestions that you can accept (✓) or dismiss (✕).':
     '<b>Auf der Map zeigen</b> fügt alle als gestrichelte Vorschläge ein, die du annehmen (✓) oder verwerfen (✕) kannst.',
   'A version is a snapshot of the map you can return to. Changes are saved automatically; versions are only made when you click <b>Save version</b>.':
@@ -307,6 +313,7 @@ export const de: Record<string, string> = {
   Scores: 'Werte',
   'Select a concept or link to change its shape, color and text.': 'Wähle einen Begriff oder eine Verbindung, um Form, Farbe und Text zu ändern.',
   'Select several': 'Mehrere auswählen',
+  'Selecting several and deleting also work from the toolbar': 'Mehrere auswählen und löschen geht auch über die Werkzeugleiste',
   'Select several: tap to add or remove, drag on empty space to draw a box':
     'Mehrere auswählen: Antippen fügt hinzu oder entfernt, Ziehen auf leerer Fläche zieht einen Rahmen auf',
   Send: 'Senden',
@@ -395,6 +402,7 @@ export const de: Record<string, string> = {
   delete: 'löschen',
   duplicate: 'duplizieren',
   'e.g. How do human activities affect the climate?': 'z. B. Wie beeinflussen menschliche Aktivitäten das Klima?',
+  'deletes the selection': 'löscht die Auswahl',
   'edit selection': 'Auswahl bearbeiten',
   'just now': 'gerade eben',
   'linking phrase': 'Verbindungswort',

@@ -151,7 +151,7 @@
       />
     </div>
   {:else if app.concepts.length === 0 && !app.replay}
-    <div class="empty-hint"><p>{@html t('<b>Double-click</b> anywhere to add your first concept,<br />or import a file from the sidebar.')}</p></div>
+    <div class="empty-hint"><p>{@html coarse ? t('<b>Double-tap</b> anywhere to add your first concept,<br />or import a file from the library.') : t('<b>Double-click</b> anywhere to add your first concept,<br />or import a file from the sidebar.')}</p></div>
   {/if}
   {#if app.replay}
     {@const r = app.replay}
