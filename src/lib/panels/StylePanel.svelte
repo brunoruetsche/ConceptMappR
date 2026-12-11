@@ -170,6 +170,10 @@
           <b class="num">{agg.minCount}/{total}</b>
         </label>
         <input id="agg-min" type="range" min="1" max={total} value={agg.minCount} oninput={(e) => app.setAggregateMin(+e.currentTarget.value)} />
+        <label class="check" title={t('Number of maps next to concepts and links; larger concepts and thicker links when found in more maps')}>
+          <input type="checkbox" checked={!agg.hideCounts} onchange={(e) => app.setAggregateOption({ hideCounts: !e.currentTarget.checked })} />
+          {t('Show how often')}
+        </label>
         <p class="hint">
           {tn(app.concepts.length, '{n} concept', '{n} concepts')}, {tn(app.links.length, '{n} link', '{n} links')}
           · {t('of {c} concepts and {l} links in total', { c: agg.nodes.length, l: agg.edges.length })}

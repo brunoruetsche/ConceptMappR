@@ -630,20 +630,28 @@ class Workspace {
   }
 
   /** Changes a display option of the aggregated map (e.g. showing all linking phrases). */
-  setAggregateOption(patch: Partial<Pick<AggregateInfo, 'allPhrases'>>) {
+  setAggregateOption(patch: Partial<Pick<AggregateInfo, 'allPhrases' | 'hideCounts'>>) {
     const info = this.meta?.aggregate;
-    if (info) this.setMeta({ aggregate: { ...$state.snapshot(info), ...patch } });
+    if (!info) return;
+    // Hiding the counts changes sizes and line widths: rebuild the view.
+    if ('hideCounts' in patch) this.updateAggregate(patch);
+    else this.setMeta({ aggregate: { ...$state.snapshot(info), ...patch } });
   }
 
   /** Shows concepts and links found in at least k of the aggregated maps. */
   setAggregateMin(k: number) {
+    this.updateAggregate({ minCount: k });
+  }
+
+  /** Changes the aggregation settings and shows the map anew. */
+  private updateAggregate(patch: Partial<AggregateInfo>) {
     const info = this.meta?.aggregate;
     if (!info) return;
     // Keep where concepts were moved to.
     const moved = new Map(this.concepts.map((n) => [n.id, n.position]));
     const next: AggregateInfo = {
       ...$state.snapshot(info),
-      minCount: k,
+      ...patch,
       nodes: info.nodes.map((n) => ({ ...$state.snapshot(n), position: moved.get(n.id) ?? n.position })),
     };
     const view = fromMap({ ...this.current!, ...aggregateView(next) });

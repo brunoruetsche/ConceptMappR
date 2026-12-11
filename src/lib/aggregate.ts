@@ -51,6 +51,8 @@ export type AggregateInfo = {
   minCount: number;
   /** Show all linking phrases of a link (with counts), not only the most frequent one. */
   allPhrases?: boolean;
+  /** Hide how often concepts and links occur: no badges, default size and line width (tooltips still tell). */
+  hideCounts?: boolean;
   nodes: AggregateNode[];
   edges: AggregateEdge[];
 };
@@ -208,7 +210,7 @@ function scale(counts: number[]) {
   return (c: number) => (hi > lo ? (c - lo) / (hi - lo) : 0.5);
 }
 
-/** The range of counts of what is shown, for the legend. */
+/** The range of counts, for the legend and phrase colors. */
 export function countRange(counts: number[]): [number, number] | null {
   return counts.length ? [Math.min(...counts), Math.max(...counts)] : null;
 }
@@ -226,16 +228,18 @@ export function aggregateView(info: AggregateInfo): Pick<ConceptMap, 'nodes' | '
   const edges = info.edges.filter((e) => e.count >= info.minCount);
   const keep = new Set(edges.flatMap((e) => [e.source, e.target]));
   const nodes = info.nodes.filter((n) => n.count >= info.minCount || keep.has(n.id));
-  // Size, line width and badge color span the range of counts shown (like the Analyze tab,
-  // relative to the values present): with counts of 80–94 of 100, 80 is small and 94 large.
-  const fn = scale(nodes.map((n) => n.count));
-  const fe = scale(edges.map((e) => e.count));
+  // Size, line width and badge color span the range of counts in the whole aggregated map
+  // (relative to the values present: with counts of 80–94 of 100, 80 is small and 94 large),
+  // not only of what is shown, so they stay the same when the threshold changes.
+  const fn = scale(info.nodes.map((n) => n.count));
+  const fe = scale(info.edges.map((e) => e.count));
+  const range = countRange(info.edges.map((x) => x.count));
   return {
     nodes: nodes.map((n) => ({
       id: n.id,
       position: n.position,
       data: {
-        ...DEFAULT_NODE, label: n.label, fontSize: Math.round(13 + 11 * fn(n.count)),
+        ...DEFAULT_NODE, label: n.label, fontSize: info.hideCounts ? DEFAULT_NODE.fontSize : Math.round(13 + 11 * fn(n.count)),
         count: n.count, total, scale: fn(n.count), sources: n.maps, ...(n.variants ? { variants: n.variants } : {}),
       },
     })),
@@ -244,8 +248,8 @@ export function aggregateView(info: AggregateInfo): Pick<ConceptMap, 'nodes' | '
       source: e.source,
       target: e.target,
       data: {
-        ...DEFAULT_LINK, label: e.label, direction: e.direction, width: Math.round((1.5 + 5.5 * fe(e.count)) * 2) / 2,
-        count: e.count, total, scale: fe(e.count), range: countRange(edges.map((x) => x.count)), sources: e.maps, ...(e.phrases ? { phrases: e.phrases } : {}),
+        ...DEFAULT_LINK, label: e.label, direction: e.direction, width: info.hideCounts ? DEFAULT_LINK.width : Math.round((1.5 + 5.5 * fe(e.count)) * 2) / 2,
+        count: e.count, total, scale: fe(e.count), range, sources: e.maps, ...(e.phrases ? { phrases: e.phrases } : {}),
       },
     })),
   };

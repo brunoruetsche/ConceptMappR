@@ -14,6 +14,14 @@
   const aggColor = $derived(
     typeof data.count === 'number' && data.total ? scaleColor(typeof data.scale === 'number' ? data.scale : (data.count as number) / (data.total as number)) : null,
   );
+  /** The aggregated map hides how often concepts occur: no badge, the tooltip moves to the concept. */
+  const hideCounts = $derived(!!app.meta?.aggregate?.hideCounts);
+  const aggTitle = $derived(
+    typeof data.count === 'number'
+      ? `${t('In {k} of {n} maps', { k: data.count, n: data.total as number })}: ${app.sourcesOf(data.sources).map((s) => s.name).join(', ')}` +
+          (Array.isArray(data.variants) ? `\n${t('Also written as: {labels}', { labels: data.variants.join(', ') })}` : '')
+      : undefined,
+  );
   const proposal = $derived(app.relabels[id]);
   const polygon = $derived(data.shape === 'diamond' || data.shape === 'hexagon');
   const imageOnly = $derived(!!data.image && data.imageMode !== 'caption');
@@ -32,7 +40,7 @@
   style:--stroke={data.stroke}
   style:--text={data.textColor}
   style:font-size="{data.fontSize}px"
-  title={overlay?.title}
+  title={overlay?.title ?? (hideCounts ? aggTitle : undefined)}
   role="button"
   tabindex="-1"
   ondblclick={(e) => { e.stopPropagation(); app.editingId = id; }}
@@ -71,7 +79,7 @@
   {/if}
 
   {#if overlay?.badge}<span class="badge" style:background={overlay.badgeColor} style:color={overlay.badgeText}>{#if MARKS[overlay.badge]}<Icon name={MARKS[overlay.badge]} size={15} weight={3} />{:else}{overlay.badge}{/if}</span>
-  {:else if typeof data.count === 'number'}<span class="badge" style:background={aggColor?.background} style:color={aggColor?.text} title={`${t('In {k} of {n} maps', { k: data.count, n: data.total as number })}: ${app.sourcesOf(data.sources).map((s) => s.name).join(', ')}` + (Array.isArray(data.variants) ? `\n${t('Also written as: {labels}', { labels: data.variants.join(', ') })}` : '') + `\n${t('Larger and darker: found in more maps.')}`}>{data.count}/{data.total}</span>{/if}
+  {:else if typeof data.count === 'number' && !hideCounts}<span class="badge" style:background={aggColor?.background} style:color={aggColor?.text} title={`${aggTitle}\n${t('Larger and darker: found in more maps.')}`}>{data.count}/{data.total}</span>{/if}
 
   {#if proposal}
     <div class="relabel-chip nodrag" title={proposal.rationale}>

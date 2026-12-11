@@ -677,6 +677,9 @@ export const de: Record<string, string> = {
   'Linking phrases': 'Verbindungswörter',
   'Linking phrases: {list}': 'Verbindungswörter: {list}',
   'Most frequent': 'Häufigstes',
+  'Show how often': 'Häufigkeit zeigen',
+  'Number of maps next to concepts and links; larger concepts and thicker links when found in more maps':
+    'Anzahl Maps neben Begriffen und Verbindungen; grössere Begriffe und dickere Verbindungen, wenn sie in mehr Maps vorkommen',
   'Each link shows the phrase most maps use': 'Jede Verbindung zeigt das Verbindungswort, das die meisten Maps verwenden',
   'Each link shows all phrases, with how many maps use them': 'Jede Verbindung zeigt alle Verbindungswörter und wie viele Maps sie verwenden',
   '+{n} more': '+{n} weitere',

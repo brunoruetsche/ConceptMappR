@@ -25,10 +25,12 @@
   const phrases = $derived(Array.isArray(data?.phrases) ? (data.phrases as { label: string; count: number }[]) : []);
   /** Aggregation counts on links only where concepts show them too: not while Analyze or Compare mark the concepts. */
   const showCounts = $derived(app.panel !== 'analyze' && !app.comparison);
+  /** The aggregated map hides how often links occur (the tooltip still tells). */
+  const hideCounts = $derived(!!app.meta?.aggregate?.hideCounts);
   const allPhrases = $derived(!!app.meta?.aggregate?.allPhrases && phrases.length > 1 && showCounts);
   const phraseList = $derived(phrases.map((p) => `${p.label} (${p.count})`).join(', '));
   const MAX_LINES = 4;
-  /** Color of a phrase count, on the same scale as the link counts (range of the links shown). */
+  /** Color of a phrase count, on the same scale as the link counts (range of all links). */
   const phraseColor = (c: number) => {
     const [lo, hi] = Array.isArray(data?.range) ? (data.range as [number, number]) : [0, Number(data?.total ?? 1)];
     return scaleColor(hi > lo ? Math.min(1, Math.max(0, (c - lo) / (hi - lo))) : 0.5);
@@ -63,7 +65,7 @@
         title={typeof data.count === 'number'
           ? `${t('In {k} of {n} maps', { k: data.count, n: data.total as number })}: ${app.sourcesOf(data.sources).map((s) => s.name).join(', ')}` +
             (phrases.length > 1 ? `\n${t('Linking phrases: {list}', { list: phraseList })}` : '') +
-            `\n${t('Thicker and darker: found in more maps.')}`
+            (hideCounts ? '' : `\n${t('Thicker and darker: found in more maps.')}`)
           : undefined}
         role="button"
         tabindex="-1"
@@ -83,11 +85,11 @@
           />
         {:else if allPhrases}
           {#each phrases.slice(0, MAX_LINES) as p (p.label)}
-            <span class="phrase-line">{p.label}<small class="link-count" style:background={phraseColor(p.count).background} style:color={phraseColor(p.count).text}>{p.count}</small></span>
+            <span class="phrase-line">{p.label}{#if !hideCounts}<small class="link-count" style:background={phraseColor(p.count).background} style:color={phraseColor(p.count).text}>{p.count}</small>{/if}</span>
           {/each}
           {#if phrases.length > MAX_LINES}<span class="phrase-more">{t('+{n} more', { n: phrases.length - MAX_LINES })}</span>{/if}
         {:else}
-          {data.label || t('add linking phrase')}{#if typeof data.count === 'number' && showCounts}<small class="link-count" style:background={countColor?.background} style:color={countColor?.text}>{data.count}</small>{/if}
+          {data.label || t('add linking phrase')}{#if typeof data.count === 'number' && showCounts && !hideCounts}<small class="link-count" style:background={countColor?.background} style:color={countColor?.text}>{data.count}</small>{/if}
         {/if}
       </div>
       {#if proposal}
