@@ -120,7 +120,7 @@
       bind:this={fileInput}
       type="file"
       hidden
-      accept=".csv,.tsv,.txt,.cxl,.json"
+      accept=".csv,.tsv,.txt,.xlsx,.cxl,.json"
       onchange={async (e) => {
         const f = e.currentTarget.files?.[0];
         e.currentTarget.value = '';

@@ -101,6 +101,68 @@ test('duplicate concepts can be merged', async ({ page }) => {
   await expect(page.getByText('Appears more than once:')).toHaveCount(0);
 });
 
+test('a map can be renamed in the library, also when it is not open', async ({ page }) => {
+  await signIn(page);
+  await addFiles(page, ['e2e/fixtures/Own.tsv']);
+  // the open map: with the ✎ button
+  const own = page.locator('.maps li', { hasText: 'Own' });
+  await own.hover();
+  await own.getByRole('button', { name: 'Rename' }).click();
+  await page.locator('.map-rename input').fill('Water cycle');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.title-input')).toHaveValue('Water cycle');
+  // another map: with a right-click; Escape cancels
+  const other = page.locator('.map-open', { hasText: 'Untitled map' });
+  await other.click({ button: 'right' });
+  await page.locator('.map-rename input').fill('Nope');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.map-open', { hasText: 'Untitled map' })).toBeVisible();
+  await other.click({ button: 'right' });
+  await page.locator('.map-rename input').fill('Photosynthesis');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.map-open', { hasText: 'Photosynthesis' })).toBeVisible();
+  await expect(page.locator('.title-input')).toHaveValue('Water cycle');
+  await reopen(page);
+  await expect(page.locator('.map-open', { hasText: 'Photosynthesis' })).toBeVisible();
+  await expect(page.locator('.map-open', { hasText: 'Water cycle' })).toBeVisible();
+});
+
+for (const [menu, file] of [['ConceptMappR map (JSON)', 'Own.cmap.json'], ['Edge list (Excel)', 'Own.xlsx'], ['Analysis (Excel)', 'Own-analysis.xlsx']] as const) {
+  test(`an exported file can be imported again: ${menu}`, async ({ page }, info) => {
+    await signIn(page);
+    await addFiles(page, ['e2e/fixtures/Own.tsv']);
+    await page.locator('.svelte-flow__pane').dblclick({ position: { x: 120, y: 650 } }); // an isolated concept
+    await expect(page.locator('.inline-editor')).toBeFocused();
+    await page.keyboard.type('Alone');
+    await page.keyboard.press('Enter');
+    await saved(page);
+    await page.getByRole('button', { name: 'Export' }).click();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: menu }).click()]);
+    expect(download.suggestedFilename()).toBe(file);
+    const path = info.outputPath(file);
+    await download.saveAs(path);
+    // delete the map, or the dialog would skip the file as “already in your maps”
+    const own = page.locator('.maps li', { hasText: 'Own' });
+    await own.hover();
+    await own.getByTitle('Delete', { exact: true }).click();
+    await own.getByRole('button', { name: 'Delete?' }).click();
+    await expect(page.locator('.map-open')).toHaveCount(1);
+
+    await page.locator('.lib-add > .btn').click();
+    await page.getByRole('button', { name: /From files or links/ }).click();
+    await page.locator('.dialog input[type=file]').setInputFiles(path);
+    await expect(page.locator('.add-list li')).toHaveCount(1);
+    await expect(page.locator('.add-list li')).toContainText('4 concepts');
+    await page.locator('.dialog footer .btn.primary').click();
+    await expect(page.locator('.dialog')).toHaveCount(0);
+    await expect(page.locator('.map-open')).toHaveCount(2);
+    await expect(page.locator('.svelte-flow__node-concept')).toHaveCount(4);
+    for (const label of ['Sun', 'Water', 'Clouds', 'Alone']) await expect(concept(page, label)).toBeVisible();
+    await expect(page.locator('.svelte-flow__edge')).toHaveCount(2);
+    await expect(page.locator('.svelte-flow').getByText('heats', { exact: true })).toBeVisible();
+  });
+}
+
 test('a group of maps can be aggregated, with a count on every concept and link', async ({ page }) => {
   await signIn(page);
   const files = ['Elias', 'Emma', 'Jonas'].map((n) => `samples/aggregation/students/${n}.tsv`);

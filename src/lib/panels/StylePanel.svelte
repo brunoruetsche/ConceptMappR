@@ -218,7 +218,9 @@
     {/if}
     <Section title={t('Map')}>
       {#snippet info()}
-        <p>{@html t('The <b>focus question</b> is the question the map answers. It keeps the map on topic, and the assistant uses it as context for its feedback.')}</p>
+        <p>{@html t('The <b>focus question</b> is the question the map answers, e.g. “How do human activities affect the climate?”. It sets the topic and the scope: which concepts belong in the map and which do not.')}</p>
+        <p>{t('Write it down before you start, and check at the end whether the map answers it. In a class, give everyone the same focus question: then the maps can be compared and aggregated.')}</p>
+        <p>{t('The assistant uses it as context for its feedback and, when maps are aggregated, to match concepts with the same meaning. An aggregated map takes the most frequent focus question of its maps.')}</p>
       {/snippet}
       <label class="label" for="title">{t('Title')}</label>
       <input id="title" class="field" value={app.meta.title} oninput={(e) => app.setMeta({ title: e.currentTarget.value })} />
@@ -232,13 +234,13 @@
         oninput={(e) => app.setMeta({ focusQuestion: e.currentTarget.value })}
       ></textarea>
     </Section>
-    <p class="hint">{t('Select a concept or link to change its shape, color and text.')}</p>
     <Section title={t('How to draw')}>
       {#if touch}
         <ul class="help">
           <li>{@html t('<b>Double-tap</b> the canvas or tap <b>+</b> to add a concept')}</li>
           <li>{@html t('<b>Drag from a dot</b> on a concept to link it; drop on empty space to create a new concept')}</li>
           <li>{@html t('<b>Double-tap</b> a concept or link to edit its text')}</li>
+          <li>{@html t('<b>Select</b> a concept or link to change its shape, color and text here')}</li>
           <li><Icon name="select" size={14} /> {@html t('<b>Select several</b>: tap elements or drag a box on empty space')}</li>
           <li><Icon name="trash" size={14} /> {t('deletes the selection')} · ↶ {t('undo')} · ↷ {t('redo')}</li>
         </ul>
@@ -247,6 +249,7 @@
           <li>{@html t('<b>Double-click</b> the canvas to add a concept')}</li>
           <li>{@html t('<b>Drag from a dot</b> on a concept to link it; drop on empty space to create a new concept')}</li>
           <li>{@html t('<b>Double-click</b> a concept or link to edit its text')}</li>
+          <li>{@html t('<b>Select</b> a concept or link to change its shape, color and text here')}</li>
           <li><kbd>N</kbd> {t('new concept')} · <kbd>Enter</kbd> {t('edit selection')} · <kbd>Del</kbd> {t('delete')}</li>
           <li><kbd>⌘/Ctrl Z</kbd> {t('undo')} · <kbd>⇧⌘/Ctrl Z</kbd> {t('redo')} · <kbd>⌘/Ctrl D</kbd> {t('duplicate')}</li>
           <li>{@html t('<b>Shift-click</b> to add to the selection, <b>Shift-drag</b> to draw a box')}</li>

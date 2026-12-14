@@ -592,6 +592,22 @@ class Workspace {
     });
   }
 
+  /** Renames a map of the library (the open one too). Keeps its place in the list. */
+  async renameMap(id: string, title: string) {
+    const to = title.trim();
+    if (!to) return;
+    await this.store(t('The map could not be renamed.'), async () => {
+      if (id === this.meta?.id) {
+        this.setMeta({ title: to });
+        await this.flush();
+      } else {
+        const m = await db.loadMap(id);
+        if (m) await db.saveMap({ ...m, title: to });
+      }
+      this.library = await db.listMaps();
+    });
+  }
+
   async renameGroup(from: string, to: string) {
     const g = to.trim();
     if (!g || g === from) return;

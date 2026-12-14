@@ -1,6 +1,7 @@
 import type { ConceptMap, Direction, LinkData } from './model';
 import { DEFAULT_LINK, DEFAULT_NODE, emptyMap, nodeText, uid } from './model';
 import { t } from './i18n.svelte';
+import { de } from './i18n/de';
 
 // ---------------------------------------------------------------------------
 // Import — same formats as readFiles()/readCXL() in functions.R, plus the
@@ -10,9 +11,10 @@ import { t } from './i18n.svelte';
 export type Imported = { map: ConceptMap; needsLayout: boolean };
 
 export async function importFile(file: File): Promise<Imported> {
-  const text = await file.text();
   const ext = file.name.split('.').pop()?.toLowerCase();
-  const title = file.name.replace(/\.(cmap\.json|json|csv|tsv|txt|cxl)$/i, '');
+  const title = file.name.replace(/\.(cmap\.json|json|csv|tsv|txt|cxl|xlsx)$/i, '');
+  if (ext === 'xlsx') return { map: await parseXlsx(file, title), needsLayout: true };
+  const text = await file.text();
   if (ext === 'json') return { map: parseJson(text), needsLayout: false };
   if (ext === 'cxl') return parseCxl(text, title);
   if (ext === 'csv' || ext === 'tsv' || ext === 'txt') return { map: parseTable(text, title), needsLayout: true };
@@ -58,6 +60,11 @@ export function parseTable(text: string, title: string): ConceptMap {
   const lines = text.split(/\r?\n/);
   const count = (s: string) => lines.filter((l) => l.includes(s)).length;
   const sep = [',', ';', '\t'].sort((a, b) => count(b) - count(a))[0];
+  return parseRows(splitRows(text, sep), title);
+}
+
+/** Rows of an edge list (see parseTable) as a map without layout. */
+export function parseRows(rows: string[][], title: string): ConceptMap {
   const map = emptyMap(title);
   const byLabel = new Map<string, string>();
   const nodeFor = (raw: string) => {
@@ -69,7 +76,7 @@ export function parseTable(text: string, title: string): ConceptMap {
     }
     return byLabel.get(label)!;
   };
-  for (const r of splitRows(text, sep)) {
+  for (const r of rows) {
     const [from = '', label = '', to = '', arrows = ''] = r.map((c) => c.trim());
     if (!from && !to) continue;
     if (!from || !to) { nodeFor(from || to); continue; } // isolate / node list
@@ -79,6 +86,39 @@ export function parseTable(text: string, title: string): ConceptMap {
       data: { ...DEFAULT_LINK, label: label.replace(/\s+/g, ' '), direction: dir },
     });
   }
+  return map;
+}
+
+/** Sheet names of the analysis workbook (workbook.ts), in every interface language. */
+const names = (en: string) => [en, de[en as keyof typeof de]].filter(Boolean).map((n) => n.toLowerCase());
+const ARROWHEADS: Record<string, string> = { '→': '1', '↔': '2', '–': '0' };
+
+type XlsxCell = string | number | boolean | Date | null;
+const cellText = (c: XlsxCell) => (c == null ? '' : c instanceof Date ? c.toISOString().slice(0, 10) : String(c));
+
+/**
+ * Excel: an edge list in the first sheet (Export → Edge list (Excel), or made
+ * by hand), or the analysis workbook (Export → Analysis): its links and concepts.
+ */
+async function parseXlsx(file: File, title: string): Promise<ConceptMap> {
+  const { default: readXlsxFile } = await import('read-excel-file/browser');
+  let sheets: { sheet: string; data: XlsxCell[][] }[];
+  try {
+    sheets = (await readXlsxFile(file)) as typeof sheets;
+  } catch {
+    throw new Error(t('Not a readable Excel file (.xlsx)'));
+  }
+  const find = (en: string) => sheets.find((s) => names(en).includes(s.sheet.trim().toLowerCase()));
+  const links = find('Links');
+  const concepts = find('Concepts');
+  if (links && concepts && find('Overview')) {
+    // Analysis workbook: header row, then From, Linking phrase, To, Direction (→ ↔ –); concepts for the isolated ones.
+    const rows = links.data.slice(1).map((r) => [cellText(r[0]), cellText(r[1]), cellText(r[2]), ARROWHEADS[cellText(r[3])] ?? '1']);
+    const isolated = concepts.data.slice(1).map((r) => [cellText(r[0])]);
+    return parseRows([...rows, ...isolated], title);
+  }
+  const map = parseRows((sheets[0]?.data ?? []).map((r) => r.map(cellText)), title);
+  if (!map.nodes.length) throw new Error(t('The first sheet has no concepts. Expected one link per row: concept, linking phrase, concept.'));
   return map;
 }
 

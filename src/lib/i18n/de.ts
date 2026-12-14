@@ -38,8 +38,12 @@ export const de: Record<string, string> = {
     'Klicke auf eine Version, um die Änderungen seither <b>abzuspielen</b>, mit ihr zu <b>vergleichen</b>, sie als eigene Map zu <b>öffnen</b> oder sie hier <b>wiederherzustellen</b>.',
   'Concepts and links of your map that the reference does not have. They can be valid additions, or a sign of a different wording: try <b>Allow typos</b> or <b>LLM</b> matching.':
     'Begriffe und Verbindungen deiner Map, die in der Referenz fehlen. Sie können gültige Ergänzungen sein oder auf eine andere Formulierung hinweisen: Versuche <b>Tippfehler erlauben</b> oder <b>LLM</b>.',
-  'The <b>focus question</b> is the question the map answers. It keeps the map on topic, and the assistant uses it as context for its feedback.':
-    'Die <b>Leitfrage</b> ist die Frage, die die Map beantwortet. Sie hält die Map beim Thema, und der Assistent nutzt sie als Kontext für sein Feedback.',
+  'The <b>focus question</b> is the question the map answers, e.g. “How do human activities affect the climate?”. It sets the topic and the scope: which concepts belong in the map and which do not.':
+    'Die <b>Leitfrage</b> ist die Frage, die die Map beantwortet, z. B. «Wie beeinflussen menschliche Aktivitäten das Klima?». Sie legt Thema und Umfang fest: welche Begriffe in die Map gehören und welche nicht.',
+  'Write it down before you start, and check at the end whether the map answers it. In a class, give everyone the same focus question: then the maps can be compared and aggregated.':
+    'Schreib sie auf, bevor du beginnst, und prüfe am Schluss, ob die Map sie beantwortet. In einer Klasse bekommen alle dieselbe Leitfrage: Dann lassen sich die Maps vergleichen und aggregieren.',
+  'The assistant uses it as context for its feedback and, when maps are aggregated, to match concepts with the same meaning. An aggregated map takes the most frequent focus question of its maps.':
+    'Der Assistent nutzt sie als Kontext für sein Feedback und beim Aggregieren, um Begriffe mit gleicher Bedeutung zuzuordnen. Eine aggregierte Map übernimmt die häufigste Leitfrage ihrer Maps.',
   'This applies to <i>Review map</i>, <i>Discuss selection</i> and your questions. <i>Suggest improvements</i> always proposes concrete changes that you can accept or dismiss.':
     'Das gilt für <i>Map prüfen</i>, <i>Auswahl besprechen</i> und deine Fragen. <i>Verbesserungen vorschlagen</i> macht immer konkrete Änderungsvorschläge, die du annehmen oder verwerfen kannst.',
   'To use the assistant here, install <b>Ollama</b> on your computer, download a model (e.g. <code>ollama pull llama3.1:8b</code>) and start it so that this website may use it:':
@@ -126,8 +130,8 @@ export const de: Record<string, string> = {
   'Could not import {file}: {msg}': '{file} konnte nicht importiert werden: {msg}',
   'Could not read this image.': 'Dieses Bild konnte nicht gelesen werden.',
   'Could not store {file}.': '{file} konnte nicht gespeichert werden.',
-  'Create a new concept map, or import one (CSV, TSV, TXT, CXL or JSON).':
-    'Erstelle eine neue Concept Map oder importiere eine (CSV, TSV, TXT, CXL oder JSON).',
+  'Create a new concept map, or import one (Excel, CSV, TSV, TXT, CXL or JSON).':
+    'Erstelle eine neue Concept Map oder importiere eine (Excel, CSV, TSV, TXT, CXL oder JSON).',
   'Create your profile': 'Erstelle dein Profil',
   'Custom color': 'Eigene Farbe',
   'Custom fill': 'Eigene Füllfarbe',
@@ -311,7 +315,7 @@ export const de: Record<string, string> = {
   'Saving…': 'Wird gespeichert…',
   'Says plainly what to fix': 'Sagt klar, was zu verbessern ist',
   Scores: 'Werte',
-  'Select a concept or link to change its shape, color and text.': 'Wähle einen Begriff oder eine Verbindung, um Form, Farbe und Text zu ändern.',
+  '<b>Select</b> a concept or link to change its shape, color and text here': '<b>Wähle</b> einen Begriff oder eine Verbindung, um hier Form, Farbe und Text zu ändern',
   'Select several': 'Mehrere auswählen',
   'Selecting several and deleting also work from the toolbar': 'Mehrere auswählen und löschen geht auch über die Werkzeugleiste',
   'Select several: tap to add or remove, drag on empty space to draw a box':
@@ -558,6 +562,9 @@ export const de: Record<string, string> = {
   'Group actions': 'Gruppenaktionen',
   'Aggregate this group…': 'Diese Gruppe aggregieren…',
   'Rename group': 'Gruppe umbenennen',
+  Rename: 'Umbenennen',
+  'Rename (or double-click the title)': 'Umbenennen (oder Titel doppelklicken)',
+  'The map could not be renamed.': 'Die Map konnte nicht umbenannt werden.',
   'The maps stay, without a group': 'Die Maps bleiben, ohne Gruppe',
   'Remove group': 'Gruppe auflösen',
   'Without group': 'Ohne Gruppe',
@@ -663,7 +670,9 @@ export const de: Record<string, string> = {
   '{n} links found': '{n} Links gefunden',
   'These links are already in the list.': 'Diese Links sind schon in der Liste.',
   'Drop map files here or': 'Map-Dateien hier ablegen oder',
-  'CSV, TSV, TXT, CXL or JSON': 'CSV, TSV, TXT, CXL oder JSON',
+  'Excel, CSV, TSV, TXT, CXL or JSON': 'Excel, CSV, TSV, TXT, CXL oder JSON',
+  'Not a readable Excel file (.xlsx)': 'Keine lesbare Excel-Datei (.xlsx)',
+  'The first sheet has no concepts. Expected one link per row: concept, linking phrase, concept.': 'Das erste Blatt enthält keine Begriffe. Erwartet wird eine Verbindung pro Zeile: Begriff, Verbindungswort, Begriff.',
   'Adding {i} of {n}…': 'Füge {i} von {n} hinzu…',
   'Reading {i} of {n}…': 'Lese {i} von {n}…',
   'Too many different concepts for LLM matching ({n}; at most {max}). Use “Allow typos”, or aggregate fewer maps at once.':

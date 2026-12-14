@@ -102,15 +102,21 @@ export function systemPrompt(s: LlmSettings, map: string, reference?: string): s
 }
 
 /**
+ * Reasoning effort when thinking is off: none (about 10× faster with Qwen3 on
+ * Ollama). gpt-oss always reasons and only knows low, medium and high: low.
+ */
+export const quickEffort = (model: string) => (/gpt-oss/i.test(model) ? 'low' : 'none');
+
+/**
  * POSTs a chat completion. Unless thinking is enabled, asks reasoning models
- * to skip it (`reasoning_effort: "none"`, about 10× faster with Qwen3 on
- * Ollama). Servers that reject the option get the request again without it.
+ * to skip it, or keep it short (see quickEffort). Servers that reject the
+ * option get the request again without it.
  */
 async function complete(s: LlmSettings, body: Record<string, unknown>, signal?: AbortSignal): Promise<Response> {
   const url = `${s.baseUrl.replace(/\/$/, '')}/chat/completions`;
   const send = (b: Record<string, unknown>) => fetch(url, { method: 'POST', headers: headers(s), body: JSON.stringify(b), signal });
   if (s.thinking) return send(body);
-  const res = await send({ ...body, reasoning_effort: 'none' });
+  const res = await send({ ...body, reasoning_effort: quickEffort(String(body.model ?? s.model)) });
   return res.status === 400 || res.status === 422 ? send(body) : res;
 }
 

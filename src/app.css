@@ -212,6 +212,7 @@ kbd { font: 500 11px/1.6 inherit; border: 1px solid var(--border); border-bottom
 .maps li.active .map-title { color: var(--accent); }
 .map-open { all: unset; display: block; width: 100%; cursor: pointer; }
 .map-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 52px; }
+.map-rename .field { padding: 4px 8px; width: 100%; }
 .map-meta { font-size: 12px; color: var(--muted); }
 .map-actions { position: absolute; right: 6px; top: 9px; display: none; gap: 2px; }
 .maps li:hover .map-actions, .map-actions:focus-within { display: flex; }

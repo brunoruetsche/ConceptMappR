@@ -156,13 +156,13 @@
     <div class="file-drop" class:dragging>
       <span>{t('Drop map files here or')}</span>
       <button class="btn small" onclick={() => fileInput.click()}>{t('Choose files…')}</button>
-      <small class="muted">{t('CSV, TSV, TXT, CXL or JSON')}</small>
+      <small class="muted">{t('Excel, CSV, TSV, TXT, CXL or JSON')}</small>
       <input
         bind:this={fileInput}
         type="file"
         multiple
         hidden
-        accept=".csv,.tsv,.txt,.cxl,.json"
+        accept=".csv,.tsv,.txt,.xlsx,.cxl,.json"
         onchange={(e) => { readFiles(Array.from(e.currentTarget.files ?? [])); e.currentTarget.value = ''; }}
       />
     </div>

@@ -211,7 +211,7 @@
   {#if !app.meta && !app.loading}
     <div class="empty-maps">
       <h2>{t('No maps yet')}</h2>
-      <p>{t('Create a new concept map, or import one (CSV, TSV, TXT, CXL or JSON).')}</p>
+      <p>{t('Create a new concept map, or import one (Excel, CSV, TSV, TXT, CXL or JSON).')}</p>
       <div class="row">
         <button class="btn primary" onclick={() => app.newMap()}>+ {t('New map')}</button>
         <button class="btn" onclick={() => importInput?.click()}>{t('Import…')}</button>
@@ -221,7 +221,7 @@
         type="file"
         multiple
         hidden
-        accept=".csv,.tsv,.txt,.cxl,.json"
+        accept=".csv,.tsv,.txt,.xlsx,.cxl,.json"
         onchange={(e) => { const f = e.currentTarget.files; if (f?.length) app.importFiles(Array.from(f)); e.currentTarget.value = ''; }}
       />
     </div>

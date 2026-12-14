@@ -15,6 +15,9 @@
   let groupMenu = $state<string | null>(null);
   let renaming = $state<string | null>(null);
   let renameTo = $state('');
+  /** Map being renamed in the list, and its new title. */
+  let renamingMap = $state<string | null>(null);
+  let mapTitle = $state('');
   let collapsed = $state<string[]>([]);
   let creating = $state(false);
   /** Group whose removal is being confirmed. */
@@ -100,6 +103,19 @@
     app.dialog = 'aggregate';
   }
 
+  function startMapRename(m: { id: string; title: string }) {
+    moving = null;
+    confirm = null;
+    renamingMap = m.id;
+    mapTitle = m.title;
+  }
+
+  async function renameMap(id: string) {
+    const to = mapTitle.trim();
+    renamingMap = null;
+    if (to) await app.renameMap(id, to);
+  }
+
   async function rename(from: string) {
     const to = renameTo.trim();
     renaming = null;
@@ -127,8 +143,18 @@
   </div>
 
   {#snippet mapItem(m: (typeof app.library)[number])}
-    <li class:active={m.id === app.meta?.id} draggable="true" ondragstart={(e) => dragMap(e, m.id)} title={app.groups.length ? t('Drag onto a group to move it there') : undefined}>
-      <button class="map-open" onclick={() => app.open(m.id)}>
+    <li class:active={m.id === app.meta?.id} draggable={renamingMap !== m.id} ondragstart={(e) => dragMap(e, m.id)} title={app.groups.length ? t('Drag onto a group to move it there') : undefined}>
+      {#if renamingMap === m.id}
+        <form class="map-rename" onsubmit={(e) => { e.preventDefault(); renameMap(m.id); }}>
+          <!-- svelte-ignore a11y_autofocus -->
+          <input class="field" aria-label={t('Map title')} bind:value={mapTitle} autofocus onfocus={(e) => e.currentTarget.select()} onkeydown={(e) => { if (e.key === 'Escape') renamingMap = null; }} />
+          <span class="group-rename-actions">
+            <button class="btn small primary" type="submit" disabled={!mapTitle.trim()}>{t('Save')}</button>
+            <button class="btn small ghost-btn" type="button" onclick={() => (renamingMap = null)}>{t('Cancel')}</button>
+          </span>
+        </form>
+      {:else}
+      <button class="map-open" onclick={() => app.open(m.id)} ondblclick={() => startMapRename(m)} oncontextmenu={(e) => { e.preventDefault(); startMapRename(m); }}>
         <div class="map-title">{m.title || t('Untitled map')}</div>
         <div class="map-meta">
           {#if m.aggregate}<span class="map-tag">{t('Aggregated · {n} maps', { n: m.aggregate })}</span>{:else if m.receivedFrom}<span class="map-tag">{t('from {name}', { name: m.receivedFrom })}</span>{/if}
@@ -136,6 +162,7 @@
         </div>
       </button>
       <div class="map-actions">
+        <button title={t('Rename (or double-click the title)')} aria-label={t('Rename')} onclick={() => startMapRename(m)}>✎</button>
         <button title={t('Move to group')} aria-label={t('Move to group')} onclick={() => { moving = moving === m.id ? null : m.id; newGroup = ''; }}>⤷</button>
         <button title={t('Duplicate')} onclick={() => app.duplicate(m.id)}>⧉</button>
         {#if confirm === m.id}
@@ -145,6 +172,7 @@
           <button title={t('Delete')} onclick={() => (confirm = m.id)}>🗑</button>
         {/if}
       </div>
+      {/if}
       {#if moving === m.id}
         <div class="move-panel">
           <span class="move-title">{t('Move to group')}</span>
