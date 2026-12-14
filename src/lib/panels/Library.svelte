@@ -7,6 +7,8 @@
 
   let confirm = $state<string | null>(null);
   let openVersion = $state<number | null>(null);
+  /** Version whose deletion is being confirmed. */
+  let confirmVersion = $state<number | null>(null);
   let addMenu = $state(false);
   /** Map whose "move to group" panel is open. */
   let moving = $state<string | null>(null);
@@ -155,7 +157,7 @@
         </form>
       {:else}
       <button class="map-open" onclick={() => app.open(m.id)} ondblclick={() => startMapRename(m)} oncontextmenu={(e) => { e.preventDefault(); startMapRename(m); }}>
-        <div class="map-title">{m.title || t('Untitled map')}</div>
+        <div class="map-title" title={m.title || t('Untitled map')}>{m.title || t('Untitled map')}</div>
         <div class="map-meta">
           {#if m.aggregate}<span class="map-tag">{t('Aggregated · {n} maps', { n: m.aggregate })}</span>{:else if m.receivedFrom}<span class="map-tag">{t('from {name}', { name: m.receivedFrom })}</span>{/if}
           {ago(m.updatedAt)}
@@ -267,14 +269,14 @@
       {t('Versions')}
       <Info label={t('About “{title}”', { title: t('Versions') })}>
         <p>{@html t('A version is a snapshot of the map you can return to. Changes are saved automatically; versions are only made when you click <b>Save version</b>.')}</p>
-        <p>{@html t('Click a version to <b>replay</b> the changes since then, <b>compare</b> with it, <b>open</b> it as a separate map, or <b>restore</b> it in place.')}</p>
+        <p>{@html t('Click a version to <b>replay</b> the changes since then, <b>compare</b> with it, <b>open</b> it as a separate map, <b>restore</b> it in place, or <b>delete</b> it.')}</p>
       </Info>
     </span>
     <span class="row-tight">
       {#if app.versions.length}
         <button class="btn small" title={t('Replay: animate how the map changed through all saved versions up to now')} aria-label={t('Replay all versions')} onclick={() => app.startReplay([...app.versions.map((v) => v.at), 'now'])}>▶</button>
       {/if}
-      <button class="btn small" onclick={() => app.saveVersion()}>{t('Save version')}</button>
+      <button class="btn small" disabled={!!app.replay} title={app.replay ? t('Not while a replay is open') : undefined} onclick={() => app.saveVersion()}>{t('Save version')}</button>
     </span>
   </h3>
   <ul class="versions">
@@ -290,6 +292,12 @@
             <button class="btn small" title={t('Compare the current map with this version')} onclick={() => app.compareWithVersion(v)}>{t('Compare')}</button>
             <button class="btn small" title={t('Open this version as a separate map; the current map stays as it is')} onclick={() => app.versionAsMap(v)}>{t('Open as new map')}</button>
             <button class="btn small ghost-btn" title={t('Replace the current map with this version (undo with ⌘/Ctrl Z)')} onclick={() => app.restoreVersion(v)}>{t('Restore here')}</button>
+            {#if confirmVersion === v.at}
+              <!-- svelte-ignore a11y_autofocus -->
+              <button class="btn small danger-btn" autofocus onclick={() => { confirmVersion = null; openVersion = null; app.deleteVersion(v); }} onblur={() => (confirmVersion = null)}>{t('Delete version?')}</button>
+            {:else}
+              <button class="btn small ghost-btn" disabled={!!app.replay} title={app.replay ? t('Not while a replay is open') : t('Delete this version; the map stays as it is. This cannot be undone.')} onclick={() => (confirmVersion = v.at)}>{t('Delete')}</button>
+            {/if}
           </div>
         {/if}
       </li>

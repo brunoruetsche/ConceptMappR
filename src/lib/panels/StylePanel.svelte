@@ -163,7 +163,7 @@
       <Section title={t('Aggregated map')}>
         {#snippet info()}
           <p>{t('This map combines several maps. Larger concepts and thicker links occur in more of them. The numbers on concepts and links say in how many; darker numbers mean more maps.')}</p>
-          <p>{t('The slider hides what only few maps contain. Changing it rebuilds the map from the source maps: positions are kept, other edits are replaced.')}</p>
+          <p>{t('The slider hides what only few maps contain. Your own changes stay when you move it: concepts and links you moved, edited, deleted or added.')}</p>
         {/snippet}
         <label class="inline" for="agg-min">
           <span class="grow">{t('Shown: found in at least')}</span>

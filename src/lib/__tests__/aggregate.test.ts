@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aggregateMaps, aggregateView, defaultMinCount, DEFAULT_AGGREGATE, type AggregateInfo } from '../aggregate';
+import { aggregateMaps, aggregateView, captureEdits, defaultMinCount, DEFAULT_AGGREGATE, type AggregateInfo } from '../aggregate';
 import { emptyMap, makeEdge, makeNode, type ConceptMap, type Direction } from '../model';
 import { decodeShared, encodeMap, findSharedCodes } from '../share';
 import { removeOverlaps } from '../layout';
@@ -98,6 +98,82 @@ describe('aggregateMaps', () => {
     expect(view.edges).toHaveLength(1); // Sun — Earth
     expect(view.nodes.map((n) => n.data.label).sort()).toEqual(['Clouds', 'Earth', 'Sun', 'Water']); // Water and Clouds are in 2 maps
     expect(view.edges[0].data.width).toBeGreaterThan(view.nodes.length > 0 ? 1.5 : 0);
+  });
+
+  describe('edits by hand', () => {
+    const info = (): AggregateInfo => ({ maps: maps.map(() => ({ title: 't' })), options: DEFAULT_AGGREGATE, minCount: 2, tracked: true, ...aggregateMaps(maps, DEFAULT_AGGREGATE) });
+    const labels = (v: { nodes: { data: { label: string } }[] }) => v.nodes.map((n) => n.data.label).sort();
+    const at = (i: AggregateInfo, minCount: number) => aggregateView({ ...i, minCount });
+
+    it('keep concepts and links deleted, added and changed when the threshold changes', () => {
+      const i = info();
+      const v = aggregateView(i);
+      const sun = v.nodes.find((n) => n.data.label === 'Sun')!;
+      const clouds = v.nodes.find((n) => n.data.label === 'Clouds')!;
+      // Clouds deleted; Sun renamed, colored and moved; a new concept Moon linked to Earth
+      const earth = v.nodes.find((n) => n.data.label === 'Earth')!;
+      const moon = { id: 'n-moon', position: { x: 5, y: 5 }, data: { ...sun.data, label: 'Moon' } };
+      const nodes = [
+        ...v.nodes.filter((n) => n !== clouds && n !== sun),
+        { ...sun, position: { x: 99, y: 77 }, data: { ...sun.data, label: 'The sun', fill: '#ffeeaa' } },
+        moon,
+      ];
+      const edges = [...v.edges, { id: 'e-moon', source: moon.id, target: earth.id, data: { ...v.edges[0].data, label: 'orbits' } }];
+      const edited = captureEdits(i, nodes, edges);
+
+      const all = at(edited, 1);
+      expect(labels(all)).not.toContain('Clouds');
+      expect(labels(all)).toContain('Moon');
+      const s = all.nodes.find((n) => n.id === sun.id)!;
+      expect(s.data).toMatchObject({ label: 'The sun', fill: '#ffeeaa', count: sun.data.count });
+      expect(s.position).toEqual({ x: 99, y: 77 });
+      expect(all.edges.find((e) => e.id === 'e-moon')!.data.label).toBe('orbits');
+      // concepts only shown at threshold 1 are not counted as deleted
+      expect(all.nodes.length).toBe(aggregateView({ ...i, minCount: 1 }).nodes.length); // −Clouds +Moon
+      // and back at the old threshold, the map is as it was edited
+      expect(labels(at(edited, 2))).toEqual(labels({ nodes }));
+    });
+
+    it('hiding a concept by the threshold is no deletion', () => {
+      const i = { ...info(), minCount: 1 };
+      const v = aggregateView(i);
+      const at3 = captureEdits({ ...i }, v.nodes, v.edges);
+      const fewer = at({ ...at3 }, 3);
+      const back = at(captureEdits({ ...at3, minCount: 3 }, fewer.nodes, fewer.edges), 1);
+      expect(labels(back)).toEqual(labels(v));
+    });
+
+    it('a concept deleted by hand comes back when it is there again (undo)', () => {
+      const i = info();
+      const v = aggregateView(i);
+      const without = captureEdits(i, v.nodes.slice(1), v.edges.filter((e) => e.source !== v.nodes[0].id && e.target !== v.nodes[0].id));
+      expect(without.removed).toContain(v.nodes[0].id);
+      const undone = captureEdits(without, v.nodes, v.edges);
+      expect(undone.removed ?? []).not.toContain(v.nodes[0].id);
+      expect(labels(aggregateView(undone))).toEqual(labels(v));
+    });
+
+    it('maps aggregated earlier: concepts and links missing are not taken as deleted', () => {
+      // An older map whose threshold (1) did not match what it showed (threshold 2).
+      const i = { ...info(), tracked: undefined, minCount: 1 };
+      const v = at(i, 2);
+      const c = captureEdits(i, v.nodes, v.edges);
+      expect(c.removed).toBeUndefined();
+      expect(c.tracked).toBe(true);
+      expect(at(c, 1).edges.length).toBe(at(i, 1).edges.length);
+      // and deletions recorded earlier without tracking are ignored
+      expect(aggregateView({ ...i, removed: [v.edges[0].id] }).edges.length).toBe(at(i, 1).edges.length);
+    });
+
+    it('a view without edits records none', () => {
+      const i = info();
+      const v = aggregateView(i);
+      const c = captureEdits(i, v.nodes, v.edges);
+      expect(c.removed).toBeUndefined();
+      expect(c.added).toBeUndefined();
+      expect([...c.nodes, ...c.edges].some((x) => x.edits)).toBe(false);
+      expect(aggregateView(c)).toEqual(v);
+    });
   });
 
   it('defaults to all links when there are few', () => {

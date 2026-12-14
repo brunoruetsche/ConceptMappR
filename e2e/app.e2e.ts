@@ -186,6 +186,83 @@ test('a group of maps can be aggregated, with a count on every concept and link'
   await expect.poll(() => labels.count()).toBeLessThan(all);
 });
 
+test('aggregated map: the slider keeps edits, and replay and restore ignore the threshold', async ({ page }) => {
+  await signIn(page);
+  const files = ['Elias', 'Emma', 'Jonas'].map((n) => `samples/aggregation/students/${n}.tsv`);
+  await addFiles(page, files, 'Class 3a');
+  await page.locator('.group-more').first().click();
+  await page.getByRole('button', { name: 'Aggregate this group…' }).click();
+  await page.locator('.dialog footer .btn.primary').click();
+  await expect(page.locator('#agg-min')).toBeVisible({ timeout: 20_000 });
+  const concepts = page.locator('.svelte-flow__node-concept');
+  await page.locator('#agg-min').fill('2');
+  await expect(concepts.first()).toBeVisible();
+  const atTwo = await concepts.count();
+
+  // Delete a concept by hand: it stays deleted when the slider moves.
+  const gone = (await concepts.first().innerText()).split('\n')[0];
+  await concepts.first().click();
+  await page.keyboard.press('Delete');
+  await expect(concepts).toHaveCount(atTwo - 1);
+  await page.locator('#agg-min').fill('1');
+  await expect.poll(() => concepts.count()).toBeGreaterThan(atTwo - 1);
+  const atOne = await concepts.count();
+  await expect(concept(page, gone)).toHaveCount(0);
+  await page.locator('#agg-min').fill('2');
+  await expect(concepts).toHaveCount(atTwo - 1);
+  await saved(page);
+  await page.getByRole('button', { name: 'Save version' }).click();
+
+  // More concepts shown, then replay: nothing counts as new.
+  await page.locator('#agg-min').fill('1');
+  await expect(concepts).toHaveCount(atOne);
+  await saved(page);
+  await page.getByRole('button', { name: 'Replay all versions' }).click();
+  const bar = page.locator('.replay-bar');
+  await expect(bar).toContainText('+0 new');
+  await expect(bar).toContainText('−0 removed');
+  await expect(bar).toContainText('0 edited');
+  // Moving the slider during the replay changes the map, not only what the replay shows.
+  await page.waitForTimeout(4500); // the replay has ended
+  await page.locator('#agg-min').fill('2');
+  await expect(concepts).toHaveCount(atTwo - 1);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(bar).toHaveCount(0);
+  await expect(concepts).toHaveCount(atTwo - 1);
+  await page.locator('#agg-min').fill('1');
+  await expect(concepts).toHaveCount(atOne);
+
+  // While a replay is open, no version can be saved or deleted.
+  await page.getByRole('button', { name: 'Replay all versions' }).click();
+  await expect(page.getByRole('button', { name: 'Save version' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: 'Save version' })).toBeEnabled();
+
+  // Restoring the version brings back its threshold too.
+  await page.locator('.versions .version-head').first().click();
+  await page.getByRole('button', { name: 'Restore here' }).click();
+  await expect(concepts).toHaveCount(atTwo - 1);
+  await expect(page.locator('#agg-min')).toHaveValue('2');
+});
+
+test('a version can be deleted', async ({ page }) => {
+  await signIn(page);
+  await addFiles(page, ['e2e/fixtures/Own.tsv']);
+  await saved(page);
+  const save = page.getByRole('button', { name: 'Save version' });
+  await save.click();
+  await page.waitForTimeout(50);
+  await save.click();
+  const versions = page.locator('.versions .version-head');
+  await expect(versions).toHaveCount(2);
+  await versions.first().click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete version?' }).click();
+  await expect(versions).toHaveCount(1);
+  await reopen(page);
+  await expect(page.locator('.versions .version-head')).toHaveCount(1);
+});
+
 test('a map sent as a link arrives with the sender’s name', async ({ page, browser }) => {
   await signIn(page, 'Lea');
   await addFiles(page, ['e2e/fixtures/Own.tsv']);

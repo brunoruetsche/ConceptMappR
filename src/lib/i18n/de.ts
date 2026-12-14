@@ -34,8 +34,12 @@ export const de: Record<string, string> = {
     '<b>Auf der Map zeigen</b> fügt alle als gestrichelte Vorschläge ein, die du annehmen (✓) oder verwerfen (✕) kannst.',
   'A version is a snapshot of the map you can return to. Changes are saved automatically; versions are only made when you click <b>Save version</b>.':
     'Eine Version ist ein Schnappschuss der Map, zu dem du zurückkehren kannst. Änderungen werden automatisch gespeichert; Versionen entstehen nur, wenn du auf <b>Version speichern</b> klickst.',
-  'Click a version to <b>replay</b> the changes since then, <b>compare</b> with it, <b>open</b> it as a separate map, or <b>restore</b> it in place.':
-    'Klicke auf eine Version, um die Änderungen seither <b>abzuspielen</b>, mit ihr zu <b>vergleichen</b>, sie als eigene Map zu <b>öffnen</b> oder sie hier <b>wiederherzustellen</b>.',
+  'Click a version to <b>replay</b> the changes since then, <b>compare</b> with it, <b>open</b> it as a separate map, <b>restore</b> it in place, or <b>delete</b> it.':
+    'Klicke auf eine Version, um die Änderungen seither <b>abzuspielen</b>, mit ihr zu <b>vergleichen</b>, sie als eigene Map zu <b>öffnen</b>, sie hier <b>wiederherzustellen</b> oder sie zu <b>löschen</b>.',
+  'Delete version?': 'Version löschen?',
+  'Not while a replay is open': 'Nicht während der Wiedergabe',
+  'Delete this version; the map stays as it is. This cannot be undone.': 'Diese Version löschen; die Map bleibt, wie sie ist. Das lässt sich nicht rückgängig machen.',
+  'The version could not be deleted.': 'Die Version konnte nicht gelöscht werden.',
   'Concepts and links of your map that the reference does not have. They can be valid additions, or a sign of a different wording: try <b>Allow typos</b> or <b>LLM</b> matching.':
     'Begriffe und Verbindungen deiner Map, die in der Referenz fehlen. Sie können gültige Ergänzungen sein oder auf eine andere Formulierung hinweisen: Versuche <b>Tippfehler erlauben</b> oder <b>LLM</b>.',
   'The <b>focus question</b> is the question the map answers, e.g. “How do human activities affect the climate?”. It sets the topic and the scope: which concepts belong in the map and which do not.':
@@ -532,8 +536,8 @@ export const de: Record<string, string> = {
   'Aggregated map': 'Aggregierte Map',
   'This map combines several maps. Larger concepts and thicker links occur in more of them. The numbers on concepts and links say in how many; darker numbers mean more maps.':
     'Diese Map fasst mehrere Maps zusammen. Grössere Begriffe und dickere Verbindungen kommen in mehr davon vor. Die Zahlen bei Begriffen und Verbindungen sagen, in wie vielen; dunklere Zahlen bedeuten mehr Maps.',
-  'The slider hides what only few maps contain. Changing it rebuilds the map from the source maps: positions are kept, other edits are replaced.':
-    'Der Schieberegler blendet aus, was nur wenige Maps enthalten. Wenn du ihn änderst, wird die Map aus den Ausgangsmaps neu aufgebaut: Positionen bleiben, andere Änderungen werden ersetzt.',
+  'The slider hides what only few maps contain. Your own changes stay when you move it: concepts and links you moved, edited, deleted or added.':
+    'Der Schieberegler blendet aus, was nur wenige Maps enthalten. Deine eigenen Änderungen bleiben, wenn du ihn verschiebst: Begriffe und Verbindungen, die du verschoben, bearbeitet, gelöscht oder hinzugefügt hast.',
   'Shown: found in at least': 'Gezeigt: vorhanden in mindestens',
   'of {c} concepts and {l} links in total': 'von insgesamt {c} Begriffen und {l} Verbindungen',
   'Built from {n} map': 'Aus {n} Map erstellt',

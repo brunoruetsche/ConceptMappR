@@ -23,7 +23,7 @@ import {
 import { DEFAULT_COMPARE, compareMaps, computeMeasures, type CentralityKey } from './analysis';
 import { download, importFile, loadImage, safeName, toCsv, toCxl, toJson } from './io';
 import { computeLayout, estimateSize, layoutMap, type LayoutKind } from './layout';
-import { aggregateMaps, aggregateView, defaultMinCount, normLabel, sourceName, type AggregateInfo, type AggregateOptions } from './aggregate';
+import { aggregateMaps, aggregateView, captureEdits, defaultMinCount, normLabel, sourceName, type AggregateInfo, type AggregateOptions } from './aggregate';
 import type { Shared } from './share';
 import * as db from './storage';
 import { fmtDate, t, tn } from './i18n.svelte';
@@ -50,10 +50,14 @@ export type Panel = 'style' | 'analyze' | 'compare' | 'assistant';
 
 type Flow = ReturnType<typeof useSvelteFlow>;
 
-const snapshot = (nodes: ConceptNode[], edges: LinkEdge[]) =>
+/** The view settings of an aggregated map, restored by undo along with its concepts and links. */
+type AggView = { minCount: number; hideCounts: boolean };
+const aggView = (info: AggregateInfo | undefined): AggView | null => (info ? { minCount: info.minCount, hideCounts: !!info.hideCounts } : null);
+const snapshot = (nodes: ConceptNode[], edges: LinkEdge[], agg: AggView | null = null) =>
   JSON.stringify([
     nodes.map((n) => [n.id, Math.round(n.position.x), Math.round(n.position.y), n.width, n.height, n.data]),
     edges.map((e) => [e.id, e.source, e.target, e.data]),
+    ...(agg ? [agg] : []),
   ]);
 /** Fingerprint of stored positions (see positionsKey). */
 const keyOf = (p: Record<string, { x: number; y: number }>) => positionsKey(Object.entries(p).map(([id, position]) => ({ id, position })));
@@ -160,7 +164,7 @@ class Workspace {
   dragging = $derived(this.nodes.some((n) => n.dragging));
   // A plain copy of meta: nested $state proxies (e.g. layouts) cannot be stored in IndexedDB.
   current = $derived(this.meta ? toMap($state.snapshot(this.meta) as ConceptMap, this.concepts, this.links) : null);
-  snapshotKey = $derived(snapshot(this.concepts, this.links));
+  snapshotKey = $derived(snapshot(this.concepts, this.links, aggView(this.meta?.aggregate)));
 
   // Structure and labels only — measures are not recomputed while dragging,
   // because a derived string that stays equal does not notify its dependents.
@@ -281,7 +285,7 @@ class Workspace {
     this.accepted.clear();
     this.past = [];
     this.future = [];
-    this.lastSnap = snapshot(r.nodes, r.edges);
+    this.lastSnap = snapshot(r.nodes, r.edges, aggView(m.aggregate));
     this.lastSaved = saveKey(m);
     this.saveState = 'saved';
     this.saveError = null;
@@ -467,12 +471,24 @@ class Workspace {
     if (ok) this.notify(t('Version saved'));
   }
 
+  /** Deletes a saved version; a comparison with it ends. */
+  async deleteVersion(v: db.Version) {
+    const id = this.meta?.id;
+    if (!id || this.replay) return;
+    await this.store(t('The version could not be deleted.'), async () => {
+      await db.deleteVersion(id, v.at);
+      this.versions = await db.listVersions(id);
+    });
+    if (this.refId === `version:${v.at}`) { this.refId = ''; this.refMap = null; }
+  }
+
   restoreVersion(v: db.Version) {
     this.endReplay();
     const r = fromMap(v.map);
     this.nodes = r.nodes;
     this.edges = r.edges;
-    this.setMeta({ title: v.map.title, focusQuestion: v.map.focusQuestion });
+    // An aggregated map: also its threshold and display settings, so the slider matches what is shown.
+    this.setMeta({ title: v.map.title, focusQuestion: v.map.focusQuestion, ...(v.map.aggregate ? { aggregate: structuredClone($state.snapshot(v.map.aggregate)) } : {}) });
     this.notify(t('Version restored — undo with ⌘/Ctrl Z'));
   }
 
@@ -514,6 +530,7 @@ class Workspace {
     const info: AggregateInfo = {
       maps: maps.map((m) => ({ id: m.id, title: m.title, ...(m.receivedFrom ? { from: m.receivedFrom } : {}) })),
       options,
+      tracked: true,
       minCount: defaultMinCount(edges, maps.length),
       nodes,
       edges,
@@ -663,17 +680,26 @@ class Workspace {
   private updateAggregate(patch: Partial<AggregateInfo>) {
     const info = this.meta?.aggregate;
     if (!info) return;
-    // Keep where concepts were moved to.
-    const moved = new Map(this.concepts.map((n) => [n.id, n.position]));
-    const next: AggregateInfo = {
-      ...$state.snapshot(info),
-      ...patch,
-      nodes: info.nodes.map((n) => ({ ...$state.snapshot(n), position: moved.get(n.id) ?? n.position })),
-    };
-    const view = fromMap({ ...this.current!, ...aggregateView(next) });
+    // During a replay the canvas shows the replay, not the map: change the map kept aside, then show the replay anew.
+    const d = this.replayData;
+    const nodes = d ? d.saved.nodes : this.nodes;
+    const edges = d ? d.saved.edges : this.edges;
+    const isConcept = (n: AnyNode): n is ConceptNode => n.type === 'concept';
+    const isLink = (e: AnyEdge): e is LinkEdge => e.type === 'link';
+    const m = toMap($state.snapshot(this.meta) as ConceptMap, nodes.filter(isConcept), edges.filter(isLink));
+    // Keep what was changed by hand: moved, edited, deleted and added concepts and links.
+    const next: AggregateInfo = { ...captureEdits($state.snapshot(info) as AggregateInfo, m.nodes, m.edges), ...patch };
+    const view = fromMap({ ...m, ...aggregateView(next) });
+    this.setMeta({ aggregate: next });
+    if (d && this.replay) {
+      d.saved = { nodes: [...view.nodes, ...nodes.filter((n) => !isConcept(n))], edges: [...view.edges, ...edges.filter((e) => !isLink(e))] };
+      d.now = view;
+      this.buildReplay(this.replay.keys, true);
+      this.renderReplay(this.replay.t);
+      return;
+    }
     this.nodes = view.nodes;
     this.edges = view.edges;
-    this.setMeta({ aggregate: next });
   }
 
   /** Adds a map someone sent (link or code) to the library and opens it. */
@@ -777,12 +803,31 @@ class Workspace {
       if (!this.replay) this.endReplay();
       return;
     }
-    d.frames = sorted.map((k) => (k === 'now' ? d.now : fromMap($state.snapshot(this.versions.find((v) => v.at === k)!.map))));
-    const counts = d.frames.slice(1).map((to, i) => diffCounts(d.frames[i], to));
-    this.replay = { keys: sorted, t: 0, playing: false, counts };
+    this.buildReplay(sorted);
     this.renderReplay(0);
     this.fitReplay();
     setTimeout(() => this.playReplay(), 500);
+  }
+
+  /** The frames and change counts of a replay of these steps; from the start, or keeping the position. */
+  private buildReplay(keys: ReplayKey[], keep = false) {
+    const d = this.replayData!;
+    d.frames = keys.map((k) => (k === 'now' ? d.now : this.replayStep($state.snapshot(this.versions.find((v) => v.at === k)!.map) as ConceptMap)));
+    const counts = d.frames.slice(1).map((to, i) => diffCounts(d.frames[i], to));
+    const r = keep ? this.replay : null;
+    this.replay = { keys, t: r?.t ?? 0, playing: r?.playing ?? false, counts };
+  }
+
+  /**
+   * A saved version as a step of the replay. Versions of an aggregated map are
+   * shown with the threshold and display settings of the map as it is now:
+   * moving the slider is no change, so only edits by hand show up as changes.
+   */
+  private replayStep(v: ConceptMap): ReturnType<typeof fromMap> {
+    const now = this.meta?.aggregate;
+    if (!now || !v.aggregate) return fromMap(v);
+    const info = captureEdits(v.aggregate, v.nodes, v.edges);
+    return fromMap({ ...v, ...aggregateView({ ...info, minCount: now.minCount, hideCounts: now.hideCounts }) });
   }
 
   /** Index of the step pair shown at t, and the progress within it. */
@@ -881,7 +926,9 @@ class Workspace {
     this.lastSnap = s;
   }
   private restoreSnap(s: string) {
-    const [ns, es] = JSON.parse(s) as [[string, number, number, number | undefined, number | undefined, ConceptData][], [string, string, string, LinkData][]];
+    const [ns, es, agg] = JSON.parse(s) as [[string, number, number, number | undefined, number | undefined, ConceptData][], [string, string, string, LinkData][], AggView?];
+    const info = this.meta?.aggregate;
+    if (agg && info && (agg.minCount !== info.minCount || agg.hideCounts !== !!info.hideCounts)) this.setMeta({ aggregate: { ...$state.snapshot(info), ...agg } });
     const ghostsN = this.nodes.filter((n) => n.type === 'ghost');
     const ghostsE = this.edges.filter((e) => e.type === 'ghostLink');
     const concepts: ConceptNode[] = ns.map(([id, x, y, width, height, data]) => ({ id, type: 'concept', position: { x, y }, ...(width ? { width } : {}), ...(height ? { height } : {}), data }));

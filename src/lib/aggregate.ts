@@ -5,7 +5,7 @@
 // least `minCount` maps.
 
 import { typoDistance } from './analysis';
-import { DEFAULT_LINK, DEFAULT_NODE, nodeText, type ConceptMap, type Direction } from './model';
+import { DEFAULT_LINK, DEFAULT_NODE, nodeText, type ConceptData, type ConceptMap, type Direction, type LinkData } from './model';
 
 export type AggregateOptions = {
   /** exact labels; labels a few typos apart; or labels a language model finds to mean the same. */
@@ -29,6 +29,10 @@ export type AggregateNode = {
   count: number;
   maps: number[];
   position: { x: number; y: number };
+  width?: number;
+  height?: number;
+  /** Changed by hand (see captureEdits). */
+  edits?: Partial<ConceptData>;
 };
 export type AggregateEdge = {
   id: string;
@@ -41,6 +45,8 @@ export type AggregateEdge = {
   direction: Direction;
   count: number;
   maps: number[];
+  /** Changed by hand (see captureEdits). */
+  edits?: Partial<LinkData>;
 };
 
 /** Stored with an aggregated map (ConceptMap.aggregate). */
@@ -55,6 +61,16 @@ export type AggregateInfo = {
   hideCounts?: boolean;
   nodes: AggregateNode[];
   edges: AggregateEdge[];
+  /**
+   * Deletions by hand are recorded (see captureEdits). Not in maps aggregated
+   * earlier: their threshold could differ from what they showed, so concepts
+   * and links hidden by it would look deleted.
+   */
+  tracked?: boolean;
+  /** Concepts and links of the aggregation deleted by hand (ids); only used when tracked. */
+  removed?: string[];
+  /** Concepts and links added by hand. */
+  added?: { nodes: ConceptMap['nodes']; edges: ConceptMap['edges'] };
 };
 
 /** Most frequent value; on ties, one that starts with a capital letter (“Agriculture” over “agriculture”), else the first. */
@@ -215,42 +231,113 @@ export function countRange(counts: number[]): [number, number] | null {
   return counts.length ? [Math.min(...counts), Math.max(...counts)] : null;
 }
 
-/**
- * The visible part of an aggregated map: links found in at least minCount
- * maps, their concepts, and concepts found in at least minCount maps. Size
- * and line width grow with the count.
- */
 /** Short name of a source map: who sent it, else its title. */
 export const sourceName = (m: AggregateInfo['maps'][number]) => m.from || m.title;
 
-export function aggregateView(info: AggregateInfo): Pick<ConceptMap, 'nodes' | 'edges'> {
-  const total = info.maps.length;
-  const edges = info.edges.filter((e) => e.count >= info.minCount);
-  const keep = new Set(edges.flatMap((e) => [e.source, e.target]));
-  const nodes = info.nodes.filter((n) => n.count >= info.minCount || keep.has(n.id));
+/** Size, line width and badge color as they follow from the counts. */
+function viewScale(info: AggregateInfo) {
   // Size, line width and badge color span the range of counts in the whole aggregated map
   // (relative to the values present: with counts of 80–94 of 100, 80 is small and 94 large),
   // not only of what is shown, so they stay the same when the threshold changes.
-  const fn = scale(info.nodes.map((n) => n.count));
-  const fe = scale(info.edges.map((e) => e.count));
-  const range = countRange(info.edges.map((x) => x.count));
   return {
-    nodes: nodes.map((n) => ({
-      id: n.id,
-      position: n.position,
-      data: {
-        ...DEFAULT_NODE, label: n.label, fontSize: info.hideCounts ? DEFAULT_NODE.fontSize : Math.round(13 + 11 * fn(n.count)),
-        count: n.count, total, scale: fn(n.count), sources: n.maps, ...(n.variants ? { variants: n.variants } : {}),
-      },
-    })),
-    edges: edges.map((e) => ({
-      id: e.id,
-      source: e.source,
-      target: e.target,
-      data: {
-        ...DEFAULT_LINK, label: e.label, direction: e.direction, width: info.hideCounts ? DEFAULT_LINK.width : Math.round((1.5 + 5.5 * fe(e.count)) * 2) / 2,
-        count: e.count, total, scale: fe(e.count), range, sources: e.maps, ...(e.phrases ? { phrases: e.phrases } : {}),
-      },
-    })),
+    total: info.maps.length,
+    fn: scale(info.nodes.map((n) => n.count)),
+    fe: scale(info.edges.map((e) => e.count)),
+    range: countRange(info.edges.map((x) => x.count)),
+  };
+}
+type ViewScale = ReturnType<typeof viewScale>;
+
+/** A concept as the aggregation makes it, before edits by hand. */
+const nodeData = (info: AggregateInfo, n: AggregateNode, v: ViewScale): ConceptData => ({
+  ...DEFAULT_NODE, label: n.label, fontSize: info.hideCounts ? DEFAULT_NODE.fontSize : Math.round(13 + 11 * v.fn(n.count)),
+  count: n.count, total: v.total, scale: v.fn(n.count), sources: n.maps, ...(n.variants ? { variants: n.variants } : {}),
+});
+/** A link as the aggregation makes it, before edits by hand. */
+const edgeData = (info: AggregateInfo, e: AggregateEdge, v: ViewScale): LinkData => ({
+  ...DEFAULT_LINK, label: e.label, direction: e.direction, width: info.hideCounts ? DEFAULT_LINK.width : Math.round((1.5 + 5.5 * v.fe(e.count)) * 2) / 2,
+  count: e.count, total: v.total, scale: v.fe(e.count), range: v.range, sources: e.maps, ...(e.phrases ? { phrases: e.phrases } : {}),
+});
+
+/**
+ * The visible part of an aggregated map: links found in at least minCount
+ * maps, their concepts, and concepts found in at least minCount maps. Size
+ * and line width grow with the count. Edits by hand (see captureEdits) are
+ * applied: concepts and links deleted stay away, those added are shown, and
+ * changed ones keep their changes.
+ */
+export function aggregateView(info: AggregateInfo): Pick<ConceptMap, 'nodes' | 'edges'> {
+  const v = viewScale(info);
+  const removed = new Set(info.tracked ? (info.removed ?? []) : []);
+  const added = info.added ?? { nodes: [], edges: [] };
+  const edges = info.edges.filter((e) => e.count >= info.minCount && !removed.has(e.id));
+  const keep = new Set([...edges, ...added.edges].flatMap((e) => [e.source, e.target]));
+  const nodes = info.nodes.filter((n) => !removed.has(n.id) && (n.count >= info.minCount || keep.has(n.id)));
+  const ids = new Set([...nodes, ...added.nodes].map((n) => n.id));
+  return {
+    nodes: [
+      ...nodes.map((n) => ({
+        id: n.id,
+        position: n.position,
+        ...(n.width ? { width: n.width } : {}),
+        ...(n.height ? { height: n.height } : {}),
+        data: { ...nodeData(info, n, v), ...n.edits },
+      })),
+      ...structuredClone(added.nodes),
+    ],
+    edges: [
+      ...edges.filter((e) => ids.has(e.source) && ids.has(e.target)).map((e) => ({ id: e.id, source: e.source, target: e.target, data: { ...edgeData(info, e, v), ...e.edits } })),
+      ...structuredClone(added.edges.filter((e) => ids.has(e.source) && ids.has(e.target))),
+    ],
+  };
+}
+
+/** The entries of b that differ from a; undefined if none. */
+function changes<T extends object>(a: T, b: T): Partial<T> | undefined {
+  const out: Partial<T> = {};
+  for (const k of Object.keys(b) as (keyof T)[]) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) out[k] = b[k];
+  return Object.keys(out).length ? out : undefined;
+}
+
+/**
+ * Records in the aggregation what was changed by hand in the map as shown
+ * (nodes, edges): positions, sizes and changed data of concepts and links,
+ * which of them were deleted, and the concepts and links added. Then
+ * aggregateView shows these edits at any threshold.
+ */
+export function captureEdits(info: AggregateInfo, nodes: ConceptMap['nodes'], edges: ConceptMap['edges']): AggregateInfo {
+  const v = viewScale(info);
+  const curN = new Map(nodes.map((n) => [n.id, n]));
+  const curE = new Map(edges.map((e) => [e.id, e]));
+  const aggN = new Set(info.nodes.map((n) => n.id));
+  const aggE = new Set(info.edges.map((e) => e.id));
+  // Shown before, gone now: deleted by hand. Shown again (e.g. by undo): no longer deleted.
+  // Maps aggregated earlier: no deletions recorded (see AggregateInfo.tracked); from now on they are.
+  const removed = new Set(info.tracked ? (info.removed ?? []) : []);
+  if (info.tracked) {
+    const shown = aggregateView(info);
+    for (const x of [...shown.nodes, ...shown.edges]) if ((aggN.has(x.id) || aggE.has(x.id)) && !curN.has(x.id) && !curE.has(x.id)) removed.add(x.id);
+  }
+  for (const id of [...curN.keys(), ...curE.keys()]) removed.delete(id);
+  const added = { nodes: structuredClone(nodes.filter((n) => !aggN.has(n.id))), edges: structuredClone(edges.filter((e) => !aggE.has(e.id))) };
+  return {
+    ...info,
+    tracked: true,
+    removed: removed.size ? [...removed] : undefined,
+    added: added.nodes.length || added.edges.length ? added : undefined,
+    nodes: info.nodes.map((n) => {
+      const c = curN.get(n.id);
+      if (!c) return n; // hidden (or deleted): keeps what it had
+      const { edits: _e, width: _w, height: _h, ...base } = n;
+      const edits = changes(nodeData(info, base, v), c.data);
+      return { ...base, position: c.position, ...(c.width ? { width: c.width } : {}), ...(c.height ? { height: c.height } : {}), ...(edits ? { edits } : {}) };
+    }),
+    edges: info.edges.map((e) => {
+      const c = curE.get(e.id);
+      if (!c) return e;
+      const { edits: _e, ...base } = e;
+      const edits = changes(edgeData(info, base, v), c.data);
+      return { ...base, ...(edits ? { edits } : {}) };
+    }),
   };
 }

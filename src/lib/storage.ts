@@ -123,6 +123,11 @@ export async function deleteMap(id: string) {
 
 export const listVersions = async (id: string) => (await get<Version[]>(`versions:${id}`, cur())) ?? [];
 
+export async function deleteVersion(mapId: string, at: number) {
+  const versions = (await listVersions(mapId)).filter((v) => v.at !== at);
+  await set(`versions:${mapId}`, versions, cur());
+}
+
 export async function saveVersion(map: ConceptMap, name: string) {
   const versions = await listVersions(map.id);
   versions.unshift({ at: Date.now(), name, map });
