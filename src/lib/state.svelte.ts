@@ -781,7 +781,13 @@ class Workspace {
 
   /** Name of a saved version, in the interface language. */
   versionLabel(v: db.Version) {
-    return `${tn(v.map.nodes.length, '{n} concept', '{n} concepts')}, ${tn(v.map.edges.length, '{n} link', '{n} links')}`;
+    let { nodes, edges } = v.map;
+    // An aggregated map: count all of it, not just what the threshold showed when the version was saved.
+    if (v.map.aggregate) {
+      const m = $state.snapshot(v.map) as ConceptMap;
+      ({ nodes, edges } = aggregateView({ ...captureEdits(m.aggregate!, m.nodes, m.edges), minCount: 1 }));
+    }
+    return `${tn(nodes.length, '{n} concept', '{n} concepts')}, ${tn(edges.length, '{n} link', '{n} links')}`;
   }
 
   /** Start (or change) a replay through these steps, e.g. [version.at, 'now']. */
